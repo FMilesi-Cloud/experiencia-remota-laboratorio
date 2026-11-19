@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arquitectura general</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Arquitectura general</h1>
+  <p>Qué piezas hay, dónde corre cada una y cómo se conectan. El alumno solo necesita un navegador.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+flowchart TB
+  subgraph Alumno["Alumno (desde cualquier lugar)"]
+    NAV["Navegador<br/>PC o celular"]
+  end
+  subgraph Lab["Laboratorio"]
+    subgraph MiniPC["MiniPC · Windows 11 Pro"]
+      PLAT["Plataforma web<br/>FastAPI :8100<br/>login · turno · tablero · archivos"]
+      TEL["Telemetría<br/>FastAPI :8000 (solo local)"]
+      APPS["SuperDrive G2 / WPS<br/>RemoteApp · usuario lab-remoto"]
+      DOCS[("Documentos<br/>de lab-remoto")]
+      ARCH[("archivos/alumno/turno/")]
+    end
+    GUAC["Guacamole<br/>Docker :8080"]
+    VAR["Variador<br/>WEG CFW500"]
+    MOTOR(("Motor"))
+    ARD["Arduino<br/>sensores"]
+    CAM["Cámara IP<br/>(pendiente)"]
+  end
+  NAV -- "HTTP(S) · etapa 2: Cloudflare Tunnel" --> PLAT
+  NAV -- "imagen de la app" --> GUAC
+  PLAT -- "token cifrado" --> GUAC
+  GUAC -- "RDP RemoteApp" --> APPS
+  APPS -- "USB-RS485" --> VAR
+  VAR --> MOTOR
+  MOTOR -. "velocidad, corriente" .-> ARD
+  ARD -- "USB serie · solo lectura" --> TEL
+  PLAT -- "proxy /telemetria" --> TEL
+  APPS -- "guarda" --> DOCS
+  DOCS -- "al terminar el turno" --> ARCH
+  CAM -. "MJPEG" .-> NAV
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

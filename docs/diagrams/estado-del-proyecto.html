@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estado del proyecto</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Estado del proyecto</h1>
+  <p>Qué está hecho, qué está a medias y qué falta, por etapa del plan de trabajo.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+timeline
+  title ✅ hecho · 🟡 a medias · ⬜ pendiente
+  section Etapa 0
+    Definiciones del laboratorio : ⬜ Fenómenos a mostrar y sensores : ⬜ Parámetros del CFW500 a bloquear : ⬜ Turnos y responsable presencial
+  section Etapa 1
+    Red local : ✅ Plataforma web con login y turno : ✅ Login único con Guacamole : ✅ RemoteApp y restricciones, probado con Word : ✅ Telemetría con simulador : ✅ Tablero digital simulado : ✅ Mis archivos : 🟡 Kit de instalación de la MiniPC : ⬜ Instalar en la MiniPC con SuperDrive G2 y WPS : ⬜ Arduino real y sensores
+  section Etapa 2
+    Otras sedes : ⬜ Cloudflare Tunnel y Access : ⬜ Cámara IP : ⬜ Prueba piloto con alumnos
+  section Etapa 3
+    Mejoras : ⬜ Reserva de turnos : ⬜ Tablero conectado al hardware real : ⬜ Valores calculados e historial
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

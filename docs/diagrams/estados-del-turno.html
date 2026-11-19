@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estados del turno</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Estados del turno</h1>
+  <p>Un solo alumno opera el banco a la vez. Todas las formas de terminar un turno dejan el banco en un estado seguro.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+stateDiagram-v2
+  state "Banco libre" as Libre
+  state "En uso por un alumno" as EnUso
+  state "Cierre del turno" as Cierre {
+    state "Cortar la conexión RDP" as Cortar
+    state "Tablero a cero (motor detenido)" as Cero
+    state "Guardar sus archivos y grabaciones" as Guardar
+    [*] --> Cortar
+    Cortar --> Cero
+    Cero --> Guardar
+  }
+  [*] --> Libre
+  Libre --> EnUso: el alumno toma el banco
+  EnUso --> EnUso: latido cada 30 s
+  EnUso --> Cierre: Terminar turno o Salir
+  EnUso --> Cierre: 90 s sin latido (se cortó la conexión)
+  EnUso --> Cierre: un docente toma el control
+  Cierre --> Libre
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

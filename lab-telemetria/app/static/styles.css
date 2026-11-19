@@ -1,0 +1,64 @@
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --texto: #1b1f24;
+  --sutil: #667080;
+  --borde: #dde1e6;
+  --ok: #1a7f37;
+  --warn: #b26b00;
+  --error: #c62828;
+  --acento: #1f5fbf;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --panel: #1a1e24;
+    --texto: #e6e9ee;
+    --sutil: #98a2b3;
+    --borde: #2c323b;
+    --acento: #6ea2ff;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--texto);
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 1.3rem; margin: 0; }
+h2 { font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.sutil { color: var(--sutil); font-size: .85rem; }
+
+.pill { padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 600; color: #fff; }
+.pill-ok { background: var(--ok); }
+.pill-warn { background: var(--warn); }
+.pill-off { background: var(--error); }
+
+.controles { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+button, select {
+  font: inherit; padding: 6px 14px; border-radius: 6px;
+  border: 1px solid var(--borde); background: var(--panel); color: var(--texto); cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.grabar { border-color: var(--error); color: var(--error); font-weight: 600; }
+button.grabar.activa { background: var(--error); color: #fff; }
+button.chico { padding: 2px 8px; font-size: .8rem; }
+.aviso { background: var(--panel); border-left: 4px solid var(--warn); padding: 8px 12px; margin: 0 0 12px; }
+
+.valores { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 12px; }
+.tile .nombre { color: var(--sutil); font-size: .85rem; }
+.tile .valor { font-size: 1.8rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.tile .unidad { font-size: .9rem; color: var(--sutil); margin-left: 4px; }
+
+.graficos { display: grid; gap: 12px; margin-top: 16px; }
+.grafico { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 8px; overflow: hidden; }
+.uplot { color: var(--texto); }
+
+.grabaciones ul { list-style: none; padding: 0; margin: 0; }
+.grabaciones li { padding: 6px 0; border-bottom: 1px solid var(--borde); }
+a { color: var(--acento); }
+footer { margin-top: 24px; }

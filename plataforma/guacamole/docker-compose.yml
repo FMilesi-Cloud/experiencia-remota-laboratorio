@@ -1,0 +1,19 @@
+# Guacamole para la plataforma: sin base de datos. Los usuarios y las conexiones los manda la
+# plataforma en cada inicio de sesión (extensión guacamole-auth-json, activada con JSON_SECRET_KEY).
+services:
+  guacd:
+    image: guacamole/guacd:1.5.5
+    restart: unless-stopped
+    volumes:
+      - ./grabaciones:/record  # videos de cada sesión (los escribe guacd)
+
+  guacamole:
+    image: guacamole/guacamole:1.5.5
+    restart: unless-stopped
+    depends_on: [guacd]
+    environment:
+      GUACD_HOSTNAME: guacd
+      JSON_SECRET_KEY: ${JSON_SECRET_KEY:?Falta JSON_SECRET_KEY en .env}
+    ports:
+      # Por defecto solo esta PC. Para probar desde la red local: GUAC_ESCUCHAR=0.0.0.0 en .env
+      - "${GUAC_ESCUCHAR:-127.0.0.1}:8080:8080"

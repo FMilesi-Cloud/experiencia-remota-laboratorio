@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis archivos</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Mis archivos</h1>
+  <p>Cómo llegan al alumno los archivos que guardó en la MiniPC, sin que el siguiente alumno los vea.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+flowchart TD
+  A["El alumno guarda en Documentos<br/>Escritorio, Descargas, Imágenes: redirigidos a Documentos"] --> B["Termina el turno<br/>botón, inactividad o docente"]
+  B --> C["La plataforma mueve Documentos de lab-remoto<br/>a archivos/alumno/AAAA-MM-DD_HHMM/"]
+  B --> D["Corta su grabación de telemetría<br/>y la copia a .../telemetria/"]
+  C --> E{"¿Algún archivo<br/>sigue abierto?"}
+  E -- No --> F["Documentos queda vacío<br/>para el siguiente alumno"]
+  E -- Sí --> G["Reintenta a los 30 s, 1,5 min y 3,5 min<br/>Windows cierra la sesión al minuto"]
+  G --> F
+  C --> H["Panel Mis archivos<br/>cada alumno descarga lo suyo<br/>el docente ve los de todos"]
+  D --> H
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

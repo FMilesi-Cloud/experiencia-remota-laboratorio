@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telemetría del banco</title>
+  <link rel="stylesheet" href="vendor/uPlot.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Telemetría del banco</h1>
+    <div id="estado" class="pill pill-off" role="status">Conectando…</div>
+  </header>
+
+  <section class="controles" aria-label="Controles">
+    <button id="btn-pausa" type="button">Pausar</button>
+    <label>Ventana
+      <select id="ventana">
+        <option value="10">10 s</option>
+        <option value="30" selected>30 s</option>
+        <option value="60">1 min</option>
+        <option value="300">5 min</option>
+      </select>
+    </label>
+    <button id="btn-grabar" type="button" class="grabar">● Grabar</button>
+    <span id="info-grabacion" class="sutil"></span>
+  </section>
+
+  <p id="aviso-pausa" class="aviso" hidden>
+    En pausa: arrastrá sobre un gráfico para hacer zoom, doble clic para volver.
+  </p>
+
+  <section id="valores" class="valores" aria-label="Valores actuales"></section>
+  <section id="graficos" class="graficos"></section>
+
+  <section class="grabaciones">
+    <h2>Grabaciones <button id="btn-refrescar" type="button" class="chico">Actualizar</button></h2>
+    <ul id="lista-grabaciones"><li class="sutil">Sin grabaciones todavía.</li></ul>
+  </section>
+
+  <footer class="sutil" id="diagnostico"></footer>
+
+  <script src="vendor/uPlot.iife.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

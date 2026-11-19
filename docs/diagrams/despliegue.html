@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Despliegue en el laboratorio</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Despliegue en el laboratorio</h1>
+  <p>Dónde se instala cada cosa. Etapa 1: red de la facultad. Etapa 2: acceso desde otras sedes.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+flowchart TB
+  subgraph Internet
+    AL["Alumnos de otras sedes"]
+    CF["Cloudflare Access + Tunnel<br/>etapa 2"]
+  end
+  subgraph Red["Red de la facultad"]
+    ALI["PCs de la facultad<br/>etapa 1"]
+    subgraph MP["MiniPC · Windows 11 Pro"]
+      SVC["Tareas al inicio de Windows<br/>Plataforma :8100 · Telemetría :8000"]
+      RDP["Escritorio Remoto :3389<br/>usuario lab-remoto"]
+    end
+    GB["Guacamole :8080<br/>A: equipo Linux aparte<br/>B: Docker en la MiniPC"]
+  end
+  AL --> CF
+  CF --> SVC
+  CF -- "/guacamole" --> GB
+  ALI -- ":8100" --> SVC
+  ALI -- ":8080" --> GB
+  GB -- "RDP, solo desde este equipo" --> RDP
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telemetría y tablero digital</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Telemetría y tablero digital</h1>
+  <p>De dónde salen los datos del motor y cómo el potenciómetro del tablero digital maneja el motor simulado.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+flowchart TB
+  subgraph Fuente["Fuente de datos (una de las dos)"]
+    ARD["Arduino real<br/>LAB_FUENTE=serial"]
+    SIM["Simulador de motor<br/>LAB_FUENTE=simulador<br/>sigue la referencia con rampa"]
+  end
+  ARD -- "líneas con checksum<br/>115200 baudios" --> HUB
+  SIM --> HUB
+  HUB["Telemetría<br/>valida · historial · reparte"] --> CSV[("CSV de la grabación")]
+  HUB -- "WebSocket" --> PX["Plataforma /telemetria<br/>con login"]
+  PX --> GRAF["Panel Datos del motor<br/>valores y gráficos"]
+  PX --> HMI["Pantalla del CFW500<br/>en el tablero digital<br/>P0001 a P0007"]
+  POT["Potenciómetro<br/>del tablero digital"] -- "hasta 10 envíos/s<br/>mientras se arrastra" --> API["Plataforma /api/tablero<br/>solo quien tiene el turno"]
+  API -- "referencia %" --> SIM
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

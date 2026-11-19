@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login único con Guacamole</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Login único con Guacamole</h1>
+  <p>Cómo entra el alumno a SuperDrive G2 / WPS sin un segundo login y sin conocer nunca la contraseña de Windows.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+flowchart TB
+  J["JSON con el usuario,<br/>la conexión RDP y la contraseña de Windows<br/>vence en 60 s"] --> H["Firma HMAC-SHA256<br/>con la clave compartida"]
+  H --> C["Cifrado AES-128-CBC"]
+  C --> B["Base64"]
+  B -- "lo envía el servidor,<br/>no el navegador" --> G["Guacamole<br/>extensión guacamole-auth-json"]
+  G --> TK["authToken"]
+  TK --> N["Navegador del alumno<br/>solo recibe el token"]
+  N -- "al terminar el turno" --> R["La plataforma revoca el token<br/>y se corta la sesión"]
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

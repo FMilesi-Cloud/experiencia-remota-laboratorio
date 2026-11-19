@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Una sesión de laboratorio, paso a paso</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 1200px; color: #1b1f24; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    p { margin: 0 0 4px; color: #4b5563; }
+    .fecha { font-size: .85rem; color: #6b7280; margin-bottom: 24px; }
+    .mermaid { background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Una sesión de laboratorio, paso a paso</h1>
+  <p>Desde que el alumno inicia sesión hasta que termina su turno y descarga sus archivos.</p>
+  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+
+  <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor A as Alumno
+  participant P as Plataforma
+  participant G as Guacamole
+  participant W as MiniPC (Windows)
+  participant T as Telemetría
+  A->>P: Inicia sesión (usuario y contraseña)
+  P-->>A: Cookie de sesión
+  A->>P: Tomar el banco
+  P-->>A: Turno asignado (nadie más puede operar)
+  A->>P: Abrir SuperDrive G2
+  P->>P: Arma la conexión RDP, la firma y la cifra
+  P->>G: Pide un token con ese JSON cifrado
+  G-->>P: authToken
+  P-->>A: Dirección de Guacamole con el token
+  A->>G: Ve la app dentro del portal
+  G->>W: RDP RemoteApp como lab-remoto
+  loop Cada 30 segundos
+    A->>P: Latido (sigo conectado)
+  end
+  A->>P: Mueve el potenciómetro del tablero digital
+  P->>T: Referencia de velocidad
+  T-->>A: Datos del motor en vivo (WebSocket)
+  A->>P: Terminar turno
+  P->>G: Revoca el token (se corta el RDP)
+  P->>P: Tablero a cero (motor detenido)
+  P->>W: Mueve Documentos a los archivos del alumno
+  P-->>A: Aparecen en Mis archivos
+  </pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { htmlLabels: true } });</script>
+</body>
+</html>

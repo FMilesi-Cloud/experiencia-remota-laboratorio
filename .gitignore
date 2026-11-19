@@ -1,0 +1,17 @@
+# --- Secretos: NUNCA se suben (contraseña de Windows, clave de Guacamole, usuarios) ---
+.env
+*.db
+
+# --- Datos de uso (archivos de alumnos, grabaciones, logs) ---
+archivos/
+prueba-documentos/
+grabaciones/
+logs/
+
+# --- Entorno local ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.claude/
+prueba-word/init/

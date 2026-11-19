@@ -1,0 +1,35 @@
+# Prueba: abrir Word de esta PC desde el navegador de otra PC (Apache Guacamole).
+# Requiere Docker Desktop. Ver GUIA.md.
+services:
+  guacd:
+    image: guacamole/guacd:1.5.5
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: guacamole_db
+      POSTGRES_USER: guacamole_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en el archivo .env}
+    volumes:
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+
+  guacamole:
+    image: guacamole/guacamole:1.5.5
+    restart: unless-stopped
+    depends_on: [guacd, postgres]
+    environment:
+      GUACD_HOSTNAME: guacd
+      POSTGRESQL_HOSTNAME: postgres
+      POSTGRESQL_DATABASE: guacamole_db
+      POSTGRESQL_USER: guacamole_user
+      POSTGRESQL_PASSWORD: ${DB_PASSWORD}
+      # Doble factor. Dejar en "false" solo para la prueba dentro de la red local.
+      TOTP_ENABLED: ${TOTP_ENABLED:-false}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

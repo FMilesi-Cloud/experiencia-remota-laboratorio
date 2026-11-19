@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laboratorio remoto</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="portal">
+  <header class="barra">
+    <h1>Laboratorio remoto</h1>
+    <span id="estado-turno" class="pill" role="status">…</span>
+    <span id="aviso" class="error" role="alert"></span>
+    <span class="espacio"></span>
+    <button id="btn-layout" type="button" class="chico" title="Volver a la disposición original">Restablecer vista</button>
+    <button id="btn-terminar" type="button" hidden>Terminar turno</button>
+    <span id="usuario" class="sutil"></span>
+    <button id="btn-salir" type="button">Salir</button>
+  </header>
+
+  <main class="cuerpo" id="cuerpo">
+    <section class="panel apps" data-panel="apps" aria-label="Aplicaciones">
+      <div class="panel-cab">
+        <h2>Aplicaciones</h2>
+        <div id="pestanas" class="pestanas" hidden></div>
+        <span class="espacio"></span>
+        <button type="button" class="icono" data-accion="completa" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+        <button type="button" class="icono" data-accion="maximizar" title="Maximizar" aria-label="Maximizar">▢</button>
+      </div>
+      <div class="panel-cuerpo">
+        <div id="marco" class="marco" hidden></div>
+        <div id="vacio" class="vacio">
+          <div>
+            <p id="mensaje">Cargando…</p>
+            <button id="btn-tomar" type="button" class="primario" hidden>Tomar el banco</button>
+            <p id="error" class="error" role="alert"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="divisor" class="divisor" role="separator" aria-orientation="vertical" aria-label="Cambiar el ancho de las columnas"
+         tabindex="0" title="Arrastrá para cambiar el ancho (doble clic: restablecer)"></div>
+
+    <aside class="lateral">
+      <section class="panel" data-panel="tablero" aria-label="Tablero">
+        <div class="panel-cab">
+          <h2>Tablero</h2>
+          <span id="tablero-modo" class="pill pill-warn" title="Todavía no está conectado al tablero real">Simulado</span>
+          <span class="espacio"></span>
+          <button type="button" class="icono" data-accion="minimizar" title="Minimizar" aria-label="Minimizar">–</button>
+          <button type="button" class="icono" data-accion="maximizar" title="Maximizar" aria-label="Maximizar">▢</button>
+        </div>
+        <div class="panel-cuerpo">
+          <div id="tablero" class="tablero"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="camara" aria-label="Cámara">
+        <div class="panel-cab">
+          <h2>Cámara</h2>
+          <span class="espacio"></span>
+          <button type="button" class="icono" data-accion="minimizar" title="Minimizar" aria-label="Minimizar">–</button>
+          <button type="button" class="icono" data-accion="maximizar" title="Maximizar" aria-label="Maximizar">▢</button>
+        </div>
+        <div class="panel-cuerpo">
+          <img id="camara" alt="Imagen en vivo del banco de motores" hidden>
+          <div id="sin-camara" class="vacio sutil">Cámara no configurada</div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="telemetria" aria-label="Telemetría">
+        <div class="panel-cab">
+          <h2>Datos del motor</h2>
+          <span class="espacio"></span>
+          <button type="button" class="icono" data-accion="minimizar" title="Minimizar" aria-label="Minimizar">–</button>
+          <button type="button" class="icono" data-accion="maximizar" title="Maximizar" aria-label="Maximizar">▢</button>
+        </div>
+        <div class="panel-cuerpo">
+          <iframe id="telemetria" title="Telemetría del banco" hidden></iframe>
+          <div id="sin-telemetria" class="vacio sutil">Telemetría no configurada</div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="archivos" aria-label="Mis archivos">
+        <div class="panel-cab">
+          <h2>Mis archivos</h2>
+          <select id="archivos-usuario" class="chico" aria-label="Ver los archivos de" hidden></select>
+          <span class="espacio"></span>
+          <button type="button" class="icono" id="btn-archivos" title="Actualizar" aria-label="Actualizar">⟳</button>
+          <button type="button" class="icono" data-accion="minimizar" title="Minimizar" aria-label="Minimizar">–</button>
+          <button type="button" class="icono" data-accion="maximizar" title="Maximizar" aria-label="Maximizar">▢</button>
+        </div>
+        <div class="panel-cuerpo archivos">
+          <p class="sutil">Lo que guardes en <b>Documentos</b> durante tu turno, y las grabaciones de telemetría,
+            aparecen acá al terminarlo.</p>
+          <div id="lista-archivos"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="tablero.js"></script>
+  <script src="portal.js"></script>
+</body>
+</html>
