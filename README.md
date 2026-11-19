@@ -14,6 +14,9 @@ El alumno inicia sesión, toma el turno del banco y usa en la misma página:
 
 ![Portal del laboratorio remoto](docs/img/portal.png)
 
+> **¿Querés probarlo ya?** Descargá el proyecto y hacé doble clic en **`INICIAR.cmd`**: instala lo que falte, lo
+> levanta y te muestra cómo entrar. Ver [Probarlo en una PC](#probarlo-en-una-pc).
+
 > **Estado (noviembre 2026): Etapa 1, red local.** El software de la etapa está hecho y probado de punta a punta en una
 > PC de desarrollo, con el motor simulado y Word en lugar de SuperDrive G2 / WPS. **Falta instalarlo en la MiniPC del
 > laboratorio** y conectar el hardware real (Arduino con sensores, cámara). Detalle en [Estado actual](#estado-actual).
@@ -322,8 +325,37 @@ Puntos clave:
 
 ## Probarlo en una PC
 
-Requisitos: Windows, Python 3.11 o superior y Docker Desktop (para Guacamole). Funciona con el **motor simulado**, así
-que no hace falta el banco.
+Funciona con el **motor simulado**, así que no hace falta el banco.
+
+### Opción rápida: doble clic en `INICIAR.cmd` (recomendada)
+
+1. Descargar el proyecto: botón verde **Code → Download ZIP** y descomprimirlo, o `git clone`.
+2. Doble clic en **`INICIAR.cmd`**.
+
+El script hace todo solo:
+
+| Paso | Qué hace |
+|---|---|
+| Python | Si no hay Python 3.11 o superior, instala Python 3.12 solo para tu usuario (no pide administrador) |
+| Dependencias | Crea los entornos de Python e instala lo necesario (la primera vez tarda unos minutos) |
+| Configuración | Genera los `.env`, la clave compartida con Guacamole y los usuarios de prueba `profe`, `alumno1` y `alumno2` |
+| Docker | Si está apagado lo arranca; si no está instalado, ofrece instalarlo |
+| Red (opcional) | Con permiso de administrador, abre los puertos 8100 y 8080 en el firewall (solo redes privadas) para entrar desde otra PC |
+| Apps (opcional) | Con permiso de administrador, crea el usuario estándar `lab-remoto` y habilita Escritorio Remoto, para que se puedan abrir apps |
+| Arranque | Levanta la telemetría, la plataforma y Guacamole |
+
+Al final muestra **las direcciones para entrar** (desde esa PC y desde otra de la red), **los usuarios y contraseñas**
+(también quedan en `CREDENCIALES-PRUEBA.txt`) y **la lista de lo que haya que hacer a mano**, por ejemplo cambiar la
+red de "Pública" a "Privada".
+
+Para apagar todo: **`DETENER.cmd`**. También ofrece deshacer la configuración de Windows.
+
+> En Windows **Home** se puede probar todo menos abrir las apps remotas, porque Home no acepta Escritorio Remoto.
+> En Windows **Pro**, abrir una app puede pedir desconectar a quien esté usando esa PC: admite una sola sesión a la vez.
+
+### Opción manual
+
+Requisitos: Windows, Python 3.11 o superior y Docker Desktop (para Guacamole).
 
 **1. Telemetría**, con el motor simulado:
 
@@ -452,6 +484,8 @@ El porqué de cada una, con fecha, está en la bitácora de [`CONTEXTO.md`](CONT
 | [`lab-telemetria/firmware/`](lab-telemetria/firmware/) | Sketch de ejemplo para el Arduino |
 | [`prueba-word/`](prueba-word/) | Prueba de concepto original (Guacamole + Word), con su guía |
 | [`docs/`](docs/) | Diagramas (`DIAGRAMAS.md` y `diagrams/*.html`) y capturas (`img/`) |
+| `INICIAR.cmd` / `DETENER.cmd` | Puesta en marcha y apagado con doble clic, para probarlo en cualquier PC |
+| [`inicio-rapido/`](inicio-rapido/) | Los scripts de PowerShell que usan `INICIAR.cmd` y `DETENER.cmd` |
 | [`CONTEXTO.md`](CONTEXTO.md) | Bitácora del proyecto: decisiones, pruebas, problemas y pendientes |
 | [`INSTALACION-MINIPC.md`](INSTALACION-MINIPC.md) | Guía de instalación en el laboratorio |
 | `Propuesta experiencia remota.pdf` | Propuesta técnica original, con requisitos y plan de trabajo |

@@ -186,6 +186,20 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
 - Hallazgo al sacar las capturas: con un usuario logueado en la consola, al conectar por RDP Windows 11 Pro pregunta
   "Otro usuario ya inició sesión... ¿desea iniciar sesión de todas maneras?" (una sola sesión a la vez). En la
   MiniPC nadie debe quedar logueado en la consola. Captura en `docs/img/limite-una-sesion.png`.
+- **Inicio rápido para que lo pruebe el profesor:** `INICIAR.cmd` / `DETENER.cmd` en la raíz y los scripts en
+  `inicio-rapido/` (`iniciar.ps1`, `configurar-windows.ps1` con la parte de administrador, `detener.ps1`). Detecta o
+  instala Python (3.12 por usuario, con winget o desde python.org), crea entornos e instala dependencias, genera los
+  `.env` y la clave de Guacamole, crea los usuarios `profe`/`alumno1`/`alumno2` (contraseñas en
+  `CREDENCIALES-PRUEBA.txt`, fuera de git), arranca Docker si está apagado (ofrece instalarlo si falta), opcionalmente
+  abre el firewall y crea `lab-remoto` con Escritorio Remoto, levanta todo y termina con un resumen de direcciones,
+  usuarios y tareas manuales. En una instalación nueva usa el escritorio completo (no hace falta publicar apps) y deja
+  `PLAT_CARPETA_DOCUMENTOS` vacío (una PC común no puede leer el perfil de otro usuario).
+  Probado en esta PC con `-SinPreguntas`: todo OK de punta a punta (login de `profe`, turno, potenciómetro → 1448 rpm,
+  Guacamole responde) y `DETENER` apaga todo. Bugs encontrados al probar: (1) el lanzador `py` de Python 3.14 se
+  quedaba esperando respuesta al pedirle una versión no instalada (`py -3.12`): ahora usa `py -3`/`python` con
+  entrada vacía; (2) elegía la IP de la VPN Radmin en vez del wifi: ahora prefiere placas físicas.
+  **No probado:** la instalación de Python y de Docker en una PC que no los tenga, y la parte de administrador
+  (`configurar-windows.ps1`: firewall y usuario `lab-remoto`), para no crear usuarios en esta PC.
 
 ## Pendientes generales
 
