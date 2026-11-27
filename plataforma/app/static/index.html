@@ -97,6 +97,28 @@
           <div id="lista-archivos"></div>
         </div>
       </section>
+
+      <section class="panel" data-panel="turnos" aria-label="Turnos">
+        <div class="panel-cab">
+          <h2>Turnos</h2>
+          <span class="espacio"></span>
+          <button type="button" class="icono" id="btn-turnos" title="Actualizar" aria-label="Actualizar">⟳</button>
+          <button type="button" class="icono" data-accion="minimizar" title="Minimizar" aria-label="Minimizar">–</button>
+          <button type="button" class="icono" data-accion="maximizar" title="Maximizar" aria-label="Maximizar">▢</button>
+        </div>
+        <div class="panel-cuerpo archivos">
+          <form id="form-reserva" class="reserva" hidden>
+            <select id="reserva-usuario" aria-label="Usuario" required></select>
+            <input type="datetime-local" id="reserva-desde" aria-label="Desde" required>
+            <input type="datetime-local" id="reserva-hasta" aria-label="Hasta" required>
+            <button type="submit" class="chico">Reservar</button>
+          </form>
+          <h3>Reservas</h3>
+          <ul id="lista-reservas"></ul>
+          <h3>Historial</h3>
+          <ul id="lista-historial"></ul>
+        </div>
+      </section>
     </aside>
   </main>
 

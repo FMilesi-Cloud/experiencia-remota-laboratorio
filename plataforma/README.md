@@ -24,6 +24,10 @@ Todos los diagramas: [`../docs/DIAGRAMAS.md`](../docs/DIAGRAMAS.md).
   una señal cada 30 s; si se cierra la pestaña, el banco se libera solo a los 90 s.
   Al liberarse el turno, la plataforma cierra la sesión de Guacamole y se corta el RDP.
 - **Docentes:** ven quién tiene el banco y pueden tomar el control (al alumno se le corta la sesión).
+- **Reservas e historial (panel Turnos):** el docente reserva franjas para un usuario; durante la franja solo él
+  (o un docente) toma el banco y, si otro lo tenía, se le corta. Cada turno terminado queda en el historial.
+- **Reinicio sin cortes:** sesiones (la cookie se guarda como hash), turno, tablero y reservas viven en
+  `plataforma.db` (`app/datos.py`).
 - **Telemetría detrás del login:** la plataforma la sirve en `/telemetria/` (páginas, API y WebSocket) y solo
   a usuarios logueados. La telemetría escucha solo en `127.0.0.1`. Ver datos: cualquier usuario logueado.
   Grabar: solo quien tiene el turno o un docente.
@@ -34,7 +38,7 @@ Todos los diagramas: [`../docs/DIAGRAMAS.md`](../docs/DIAGRAMAS.md).
 - **Grabación:** Guacamole graba cada sesión en video en `guacamole/grabaciones/`.
   Para verla, usar `guacenc` o el reproductor de Guacamole.
 - Seguridad: contraseñas con scrypt, bloqueo de 5 minutos tras 5 intentos fallidos, cookie HttpOnly
-  SameSite=Strict, chequeo de `Origin` en los POST y en el WebSocket, una CSP que solo permite embeber
+  SameSite=Strict, chequeo de `Origin` en los POST/DELETE y en el WebSocket, una CSP que solo permite embeber
   Guacamole, la telemetría y la cámara, y `Cache-Control: no-cache` para que tras una actualización el
   navegador no siga usando archivos viejos.
 
@@ -71,5 +75,5 @@ Tests: `pytest`
 - [ ] Cámara: si es solo RTSP (sin MJPEG) hace falta un conversor. Con HTTPS, pasarla por el túnel o por un proxy.
 - [ ] Fase 2: Cloudflare Tunnel con `/guacamole/*` → :8080 y el resto → :8100 (mismo dominio),
       `PLAT_COOKIE_SEGURA=true`.
-- [ ] Reserva de turnos por horario (hoy el banco lo toma el primero que llega).
-- [ ] Sesiones y turno en memoria: reiniciar el servidor desconecta a todos.
+- [x] Reserva de turnos por horario.
+- [x] Sesiones y turno en la base (un reinicio no desconecta a nadie).

@@ -101,6 +101,7 @@ stateDiagram-v2
   EnUso --> Cierre: Terminar turno o Salir
   EnUso --> Cierre: 90 s sin latido (se cortó la conexión)
   EnUso --> Cierre: un docente toma el control
+  EnUso --> Cierre: empieza la reserva de otro
   Cierre --> Libre
 ```
 
@@ -225,7 +226,7 @@ timeline
   section Etapa 2
     Otras sedes : ⬜ Cloudflare Tunnel y Access : ⬜ Cámara IP : ⬜ Prueba piloto con alumnos
   section Etapa 3
-    Mejoras : ⬜ Reserva de turnos : ⬜ Tablero conectado al hardware real : ⬜ Valores calculados e historial
+    Mejoras : ✅ Reserva de turnos : ✅ Historial de turnos : ⬜ Tablero conectado al hardware real : ⬜ Valores calculados
 ```
 
 HTML: [`diagrams/estado-del-proyecto.html`](diagrams/estado-del-proyecto.html)

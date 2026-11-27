@@ -7,8 +7,9 @@ let latido = null;
 let reintento = null;
 const marcos = new Map(); // índice de app -> iframe ya abierto
 
-async function api(ruta, metodo = "GET") {
-  const r = await fetch("api/" + ruta, { method: metodo });
+async function api(ruta, metodo = "GET", cuerpo = undefined) {
+  const r = await fetch("api/" + ruta, cuerpo === undefined ? { method: metodo }
+    : { method: metodo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
   if (r.status === 401) { location.href = "login.html"; throw new Error("sin sesión"); }
   const datos = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(datos.detail || "Error del servidor"), { status: r.status });
@@ -21,7 +22,8 @@ function mostrarTurno(t) {
   $("error").textContent = "";
   Tablero.actualizar();  // quien puede operar el tablero cambia con el turno
   if (t.mio) {
-    pill.textContent = "Tenés el banco";
+    // Si empieza la reserva de otro, a esa hora se corta el turno: avisarlo desde ya.
+    pill.textContent = t.corte ? `Tenés el banco hasta las ${hora(t.corte)}` : "Tenés el banco";
     pill.className = "pill pill-ok";
     $("btn-terminar").hidden = false;
     $("pestanas").hidden = false;
@@ -35,8 +37,15 @@ function mostrarTurno(t) {
   cerrarApps();
   $("btn-terminar").hidden = true;
   $("pestanas").hidden = true;
-  if (t.libre) {
-    pill.textContent = "Banco libre";
+  if (t.libre && t.reserva && !t.reserva.mia) {
+    pill.textContent = `Reservado hasta las ${hora(t.reserva.hasta)}`;
+    pill.className = "pill pill-warn";
+    const docente = yo.rol === "docente";
+    $("mensaje").textContent = `El banco está reservado para otro usuario hasta las ${hora(t.reserva.hasta)}.`;
+    $("btn-tomar").textContent = "Tomar el banco igual";
+    $("btn-tomar").hidden = !docente;
+  } else if (t.libre) {
+    pill.textContent = t.reserva?.mia ? "Tu reserva: banco libre" : "Banco libre";
     pill.className = "pill pill-ok";
     $("mensaje").textContent = "El banco está libre.";
     $("btn-tomar").textContent = "Tomar el banco";
@@ -72,8 +81,8 @@ async function darLatido() {
     if (e.status === 409) {
       cerrarApps();
       await actualizar();
-      $("error").textContent = "Se terminó tu turno (inactividad o lo tomó un docente).";
-      setTimeout(cargarArchivos, 1500);
+      $("error").textContent = "Se terminó tu turno (inactividad, lo tomó un docente o empezó otra reserva).";
+      setTimeout(() => { cargarArchivos(); cargarTurnos(); }, 1500);
     }
     // Otros errores (red cortada un momento): se reintenta en el próximo latido.
   }
@@ -134,7 +143,71 @@ async function iniciar() {
   }
   Tablero.iniciar($("tablero"), avisar, Boolean(yo.telemetria_url));
   cargarArchivos();
+  cargarTurnos();
 }
+
+// ---------- Turnos: reservas e historial ----------
+
+const hora = (ts) => new Date(ts * 1000).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const fecha = (ts) => new Date(ts * 1000).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" });
+const item = (...partes) => {
+  const li = document.createElement("li");
+  li.append(...partes);  // append trata los textos como texto, nunca como HTML
+  return li;
+};
+const sutil = (texto) => Object.assign(document.createElement("span"), { className: "sutil", textContent: texto });
+
+function duracion(seg) {
+  const min = Math.round(seg / 60);
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+
+async function cargarTurnos() {
+  let res, his;
+  try {
+    [res, his] = await Promise.all([api("reservas"), api("historial")]);
+  } catch (e) {
+    $("lista-reservas").textContent = e.message;
+    return;
+  }
+  const docente = yo.rol === "docente";
+  if (docente) {
+    const sel = $("reserva-usuario"), actual = sel.value;
+    sel.replaceChildren(...res.usuarios.map((u) => new Option(u, u, false, u === actual)));
+    $("form-reserva").hidden = false;
+  }
+  $("lista-reservas").replaceChildren(...(res.reservas.length ? res.reservas.map((r) => {
+    const quien = r.mia ? "Tu reserva" : r.usuario || "Reservado";
+    const li = item(`${fecha(r.desde)} ${hora(r.desde)}–${hora(r.hasta)} `, sutil(quien));
+    if (docente) {
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "chico", textContent: "Quitar" });
+      b.addEventListener("click", async () => {
+        try { await api(`reservas/${r.id}`, "DELETE"); cargarTurnos(); actualizar(); } catch (e) { avisar(e.message); }
+      });
+      li.append(b);
+    }
+    return li;
+  }) : [item(sutil("No hay reservas: el banco es del primero que lo toma."))]));
+  $("lista-historial").replaceChildren(...(his.turnos.length ? his.turnos.map((t) => item(
+    `${fecha(t.inicio)} ${hora(t.inicio)} · ${duracion(t.fin - t.inicio)} `,
+    sutil([docente ? t.usuario : "", t.motivo, t.grabaciones.length ? `${t.grabaciones.length} grabación(es)` : ""]
+      .filter(Boolean).join(" · ")),
+  )) : [item(sutil("Todavía no hay turnos terminados."))]));
+}
+
+$("btn-turnos").addEventListener("click", cargarTurnos);
+$("form-reserva").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  // datetime-local es la hora local del navegador; se manda como segundos epoch.
+  const seg = (id) => new Date($(id).value).getTime() / 1000;
+  try {
+    await api("reservas", "POST", { usuario: $("reserva-usuario").value, desde: seg("reserva-desde"), hasta: seg("reserva-hasta") });
+    cargarTurnos();
+    actualizar();
+  } catch (err) {
+    avisar(err.message);
+  }
+});
 
 // ---------- Mis archivos ----------
 
@@ -304,6 +377,7 @@ $("btn-terminar").addEventListener("click", async () => {
   cerrarApps();
   mostrarTurno(await api("turno/liberar", "POST"));
   cargarArchivos();  // lo que guardó en el turno ya está en sus archivos
+  cargarTurnos();
 });
 $("btn-salir").addEventListener("click", async () => {
   await api("logout", "POST").catch(() => {});

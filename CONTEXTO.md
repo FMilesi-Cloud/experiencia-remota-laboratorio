@@ -201,7 +201,33 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   **No probado:** la instalación de Python y de Docker en una PC que no los tenga, y la parte de administrador
   (`configurar-windows.ps1`: firewall y usuario `lab-remoto`), para no crear usuarios en esta PC.
 
+### 2026-11-27
+- Revisión del estado: repo limpio y al día con GitHub; tests 8 plataforma + 28 telemetría, todos pasan.
+- **Plan de pendientes** en [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md): orden por dependencias (probar lo hecho en
+  esta PC → decisiones del laboratorio en paralelo → MiniPC → Arduino y cámara → App Control, cámara por la
+  plataforma y Cloudflare → reserva de turnos y tablero real) y checklist de pruebas de la fase A.
+  Hallazgo: la cámara hoy se pide directo desde el navegador del alumno; para la Etapa 2 tiene que pasar por la
+  plataforma (`/camara`), como la telemetría.
+- **Reserva de turnos, historial y reinicio sin cortes** (pendientes de código 1, 2 y 8 del plan).
+  - `plataforma/app/datos.py` (nuevo): sesiones (la cookie se guarda como hash SHA-256), turno, tablero, grabaciones
+    en curso, historial y reservas en `plataforma.db`. Un reinicio del servidor ya no desloguea a nadie ni le saca el
+    turno; el que lo tenía vuelve a tener 90 s para dar señales. **Sin turno, el tablero arranca en cero.**
+  - **Reservas:** solo el docente las crea/borra (panel **Turnos**). Durante la franja solo ese usuario o un docente
+    toma el banco; si otro lo tenía, su turno se cierra al empezar ("empezó otra reserva") y el portal le muestra
+    desde antes "Tenés el banco hasta las HH:MM". El alumno ve las franjas pero no de quién son. No se superponen.
+    Las horas viajan como segundos epoch (el navegador convierte su hora local).
+  - **Historial:** cada turno terminado (quién, inicio, fin, motivo, grabaciones). El alumno ve los suyos; el docente
+    todos.
+  - Bug de raíz corregido de paso: si un turno vencía y otro lo tomaba antes de que pasara el vigilante (cada 5 s),
+    el turno viejo se pisaba sin cortar Guacamole ni guardar sus archivos. Ahora `tomar` lo cierra bien primero.
+  - El chequeo de `Origin` (CSRF) pasó de solo POST a todo lo que no sea GET/HEAD (por el DELETE de reservas).
+  - Tests: 11 plataforma (nuevo `tests/test_turnos.py`: reinicio, historial, reservas). Probado en el navegador con
+    una base aparte: reservar desde el formulario, aviso de superposición, vista del alumno y reinicio del servidor
+    con un alumno en turno (sigue logueado y con el banco).
+
 ## Pendientes generales
+
+Orden y forma de encararlos: [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md).
 
 - [x] RemoteApp con Word en esta PC.
 - [ ] RemoteApp con SuperDrive G2 y WPS en la MiniPC (un `.reg` por app + `preparar-remoteapp.ps1`).
@@ -211,8 +237,12 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
 - [ ] Cámara IP (modelo a definir: MJPEG directo o conversor si es solo RTSP).
 - [x] Login en la telemetría (vía plataforma).
 - [ ] Etapa 2: Cloudflare Tunnel + Access, HTTPS.
-- [ ] Reserva de turnos por horario.
+- [x] Reserva de turnos por horario.
+- [x] Historial de turnos por alumno.
+- [x] Sesiones y turno persistentes (un reinicio no corta a nadie).
 - [x] Archivos del alumno accesibles en forma remota ("Mis archivos").
 - [ ] Correr `restringir-usuario.ps1` de nuevo sobre `prueba-remota` para probar la redirección a Documentos.
 - [ ] Tablero real: hardware para actuar (relés/salidas) + revisión de seguridad.
 - [ ] Decisiones del laboratorio: ver sección 7 de la propuesta.
+- [ ] Cámara servida por la plataforma (`/camara` detrás del login) antes de abrir a Internet.
+- [ ] Probar pantalla completa con una app abierta y el inicio rápido en una PC sin Python/Docker.

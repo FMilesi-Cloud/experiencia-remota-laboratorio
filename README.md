@@ -50,7 +50,7 @@ timeline
   section Etapa 2
     Otras sedes : ⬜ Cloudflare Tunnel y Access : ⬜ Cámara IP : ⬜ Prueba piloto con alumnos
   section Etapa 3
-    Mejoras : ⬜ Reserva de turnos : ⬜ Tablero conectado al hardware real : ⬜ Valores calculados e historial
+    Mejoras : ✅ Reserva de turnos : ✅ Historial de turnos : ⬜ Tablero conectado al hardware real : ⬜ Valores calculados
 ```
 
 | Componente | Estado | Cómo se probó |
@@ -63,11 +63,13 @@ timeline
 | Telemetría | ✅ Con simulador | 28 tests; el motor simulado sigue al potenciómetro en vivo. **Falta el Arduino real** (los sensores los define el laboratorio) |
 | Tablero digital | ✅ Simulado | Funciona en el portal; **no mueve nada físico**: falta hardware y una revisión de seguridad |
 | Mis archivos | ✅ Funciona | Tests (incluye archivo abierto/bloqueado) y prueba en el navegador con una carpeta que hace de Documentos |
+| Reservas e historial de turnos | ✅ Funciona | Tests y navegador: el docente reserva franjas, el turno de otro se corta al empezar la reserva, el historial registra cada turno |
+| Reinicio del servidor | ✅ Sin cortes | Sesiones, turno y tablero quedan en la base: probado reiniciando con un alumno en turno |
 | Kit de instalación de la MiniPC | 🟡 Escrito | Guía y scripts listos; falta la prueba en seco del instalador de servicios |
 | Cámara IP | ⬜ Pendiente | Depende del modelo que se compre |
 | Acceso desde otras sedes (Cloudflare) | ⬜ Etapa 2 | Requiere dominio y coordinar con Sistemas de la facultad |
 
-Tests automáticos: **8 de la plataforma** y **28 de la telemetría**, todos pasan.
+Tests automáticos: **11 de la plataforma** y **28 de la telemetría**, todos pasan.
 
 La bitácora completa, con cada decisión y cada problema encontrado, está en [`CONTEXTO.md`](CONTEXTO.md).
 
@@ -167,11 +169,21 @@ stateDiagram-v2
   EnUso --> Cierre: Terminar turno o Salir
   EnUso --> Cierre: 90 s sin latido (se cortó la conexión)
   EnUso --> Cierre: un docente toma el control
+  EnUso --> Cierre: empieza la reserva de otro
   Cierre --> Libre
 ```
 
 Todas las formas de terminar un turno pasan por el mismo cierre. Así, si al alumno se le corta Internet con el motor
 andando, a los 90 segundos el motor se detiene solo y el siguiente alumno encuentra el banco en un estado conocido.
+
+**Reservas:** sin reservas, el banco es del primero que lo toma. Un docente puede reservar franjas para un usuario
+(panel **Turnos**): durante esa franja solo ese usuario (o un docente) puede tomar el banco, y si otro lo tenía, su
+turno se cierra al empezar la reserva (el portal le avisa desde antes hasta qué hora puede seguir). El alumno ve
+cuándo está reservado, pero no por quién. Cada turno terminado queda en el **historial** (quién, cuándo, cuánto
+duró, por qué terminó y qué grabó); el alumno ve los suyos y el docente los de todos.
+
+Sesiones, turno, tablero y reservas se guardan en `plataforma.db`: si se reinicia el servidor nadie pierde la sesión
+ni el turno. Sin turno, el tablero siempre arranca en cero.
 
 ---
 
@@ -448,7 +460,6 @@ Los scripts que usa están en [`plataforma/windows/`](plataforma/windows/):
 - **El tablero digital no mueve el banco real.** Para eso hace falta hardware que genere 0-10 V en la entrada
   analógica del CFW500 y active sus entradas digitales, y una revisión de seguridad (parada de emergencia,
   enclavamientos, qué pasa si se corta la conexión).
-- **Las sesiones y el turno viven en memoria:** si se reinicia el servidor, todos tienen que volver a iniciar sesión.
 - **La cámara** depende del modelo: si solo da RTSP, sin MJPEG, hace falta un conversor.
 - **Licencias:** falta confirmar que las de SuperDrive G2 y WPS permitan el uso remoto.
 

@@ -15,7 +15,7 @@
 <body>
   <h1>Estados del turno</h1>
   <p>Un solo alumno opera el banco a la vez. Todas las formas de terminar un turno dejan el banco en un estado seguro.</p>
-  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+  <p class="fecha">Última actualización: 2026-11-27 · Experiencia remota de laboratorio</p>
 
   <pre class="mermaid">
 stateDiagram-v2
@@ -35,6 +35,7 @@ stateDiagram-v2
   EnUso --> Cierre: Terminar turno o Salir
   EnUso --> Cierre: 90 s sin latido (se cortó la conexión)
   EnUso --> Cierre: un docente toma el control
+  EnUso --> Cierre: empieza la reserva de otro
   Cierre --> Libre
   </pre>
 

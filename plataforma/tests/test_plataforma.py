@@ -59,7 +59,8 @@ def test_login_turno_y_apps(tmp_path, monkeypatch):
 
         # Un usuario a la vez; el alumno no ve quién lo tiene, el docente sí.
         assert beto.post("/api/turno/tomar").status_code == 409
-        assert beto.get("/api/yo").json()["turno"] == {"libre": False, "mio": False, "ocupado_por": None}
+        assert beto.get("/api/yo").json()["turno"] == {"libre": False, "mio": False, "ocupado_por": None,
+                                                       "reserva": None, "corte": None}
         assert profe.get("/api/yo").json()["turno"]["ocupado_por"] == "ana"
         assert beto.post("/api/turno/tomar?forzar=true").status_code == 409  # solo docentes
 

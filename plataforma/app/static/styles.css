@@ -59,7 +59,7 @@ button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento);
 }
 .lateral .panel { flex: 1 1 0; min-height: 120px; }
 .lateral .panel[data-panel="telemetria"] { flex-grow: 1.4; }
-.lateral .panel[data-panel="archivos"] { flex-grow: .7; }
+.lateral .panel[data-panel="archivos"], .lateral .panel[data-panel="turnos"] { flex-grow: .7; }
 .lateral .panel.minimizado { flex: 0 0 auto; min-height: 0; }
 .lateral .panel.maximizado { flex: 1 1 auto; }  /* le gana al flex-grow propio de cada panel */
 .panel.minimizado .panel-cuerpo { display: none; }
@@ -116,3 +116,8 @@ button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento);
 .archivos li { display: flex; gap: 8px; align-items: baseline; font-size: .9rem; }
 .archivos a { color: var(--acento); overflow-wrap: anywhere; }
 select { font: inherit; border-radius: 6px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); padding: 3px 6px; }
+
+/* Turnos: reservas e historial */
+.reserva { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.reserva input { padding: 3px 6px; font-size: .85rem; }
+.archivos li button.chico { margin-left: auto; padding: 0 8px; }
