@@ -1,4 +1,4 @@
-﻿﻿# Deja Windows listo para abrir apps por RemoteApp desde la plataforma:
+﻿# Deja Windows listo para abrir apps por RemoteApp desde la plataforma:
 #  1. Publica las apps en TSAppAllowList: con -App "Alias=C:\carpeta\programa.exe" (o importando .reg con -Reg).
 #     En la plataforma se abren con remote_app "||Alias".
 #  2. Hace que Windows CIERRE las sesiones desconectadas al minuto. Si quedan colgadas, el próximo

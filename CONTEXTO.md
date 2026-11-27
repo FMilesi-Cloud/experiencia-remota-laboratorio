@@ -336,6 +336,12 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   comodín primero. Probado con accesos directos falsos "SuperDrive G2" y "WPS": los encuentra, `-Publicar` sin admin se
   frena sin cambiar nada, y el cambio del `.env` deja la plataforma leyendo las dos apps (sin BOM, resto intacto).
   **No probado:** la publicación real como administrador en la MiniPC.
+- **Error en la MiniPC al correr `PUBLICAR-APPS-WEG.cmd`:** "El término '?#' no se reconoce...". Causa:
+  `preparar-remoteapp.ps1` tenía el **BOM de UTF-8 duplicado** (entró en el commit de UTNAdmin): PowerShell se saltea
+  uno y el otro queda pegado al primer `#`, que intenta ejecutar. El chequeo de sintaxis (`Parser.ParseFile`) **no lo
+  detecta** (es sintaxis válida). Corregido y agregado `plataforma/tests/test_scripts_windows.py`: todos los `.ps1`
+  con exactamente un BOM y los `.cmd` con CRLF (verificado que falla con el BOM duplicado). Reproducido: la versión
+  vieja da el error del reporte, la corregida no. 16 tests plataforma.
 
 ## Pendientes generales
 
