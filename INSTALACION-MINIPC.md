@@ -65,7 +65,7 @@ PLAT_RDP_HOST=<IP de la MiniPC>        # opción B: host.docker.internal
 PLAT_RDP_USUARIO=lab-remoto
 PLAT_RDP_PASSWORD=<contraseña de lab-remoto>
 PLAT_APPS=[{"nombre": "SuperDrive G2", "remote_app": "||SuperDriveG2"}, {"nombre": "WPS", "remote_app": "||WPS"}]
-PLAT_CAMARA_URL=                       # cuando esté la cámara
+PLAT_CAMARA_URL=                       # MJPEG de la cámara, ej. http://usuario:clave@<ip-camara>/video.mjpg
 PLAT_CARPETA_DOCUMENTOS=C:\Users\lab-remoto\Documents   # "Mis archivos"
 ```
 
@@ -134,6 +134,7 @@ Desde otra PC de la red, `http://<IP de la MiniPC>:8100`:
 - [ ] Login con `alumno1` → **Tomar el banco** → **SuperDrive G2**: se ve solo la app, sin escritorio.
 - [ ] SuperDrive G2 se comunica con el variador. Cerrarlo, abrir **WPS** y repetir (no pueden usar el puerto a la vez).
 - [ ] Desde la app: Archivo → Abrir → `C:\Windows\System32\cmd.exe` → tiene que estar **bloqueado**.
+- [ ] Se ve la cámara en el portal, y `http://<IP de la MiniPC>:8100/camara` sin iniciar sesión da error 401.
 - [ ] Desde la app: intentar abrir `C:\lab-remoto\plataforma\.env` → **acceso denegado**.
 - [ ] Telemetría con el Arduino real; **Grabar** un CSV y descargarlo.
 - [ ] Con otro usuario en otro navegador: el banco figura ocupado; como `profe`: **Tomar el control** corta al alumno.
@@ -143,6 +144,26 @@ Desde otra PC de la red, `http://<IP de la MiniPC>:8100`:
 - [ ] **Terminar turno** → en la MiniPC, `query user` deja de mostrar `lab-remoto` en ~1 min.
 - [ ] **Reiniciar la MiniPC** sin iniciar sesión → la plataforma vuelve a responder sola.
 - [ ] Medir la latencia percibida al mover/clickear en la app.
+
+## 8. Lista blanca de ejecutables (antes de abrir a Internet)
+
+Cuando todo lo anterior anda. PowerShell como administrador, en `C:\lab-remoto\plataforma\windows`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File lista-blanca.ps1            # auditoría: no bloquea, solo registra
+```
+Usar todo normalmente: una práctica completa con SuperDrive G2 y WPS, grabar telemetría, reiniciar la MiniPC.
+Después:
+```powershell
+powershell -ExecutionPolicy Bypass -File lista-blanca.ps1 -Revisar   # qué se habría bloqueado
+```
+Si aparece algo que tiene que andar (por ejemplo SuperDrive instalado fuera de Archivos de programa), repetir el
+primer paso con `-Permitir "C:\carpeta\de\eso"`. Cuando `-Revisar` no muestra nada legítimo:
+```powershell
+powershell -ExecutionPolicy Bypass -File lista-blanca.ps1 -Aplicar   # bloquea de verdad
+```
+y repetir la prueba completa del paso 7. Para sacarla: `-Quitar`. **Ojo:** vale para toda la PC, también para el
+administrador.
 
 ## Mantenimiento
 

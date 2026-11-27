@@ -16,9 +16,10 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.background import BackgroundTask
 from websockets.asyncio.client import connect as ws_connect
 
 from .archivos import listar, recolectar, ruta_segura
@@ -190,12 +191,16 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
         finally:
             tarea.cancel()
             await telemetria.aclose()
+            await camara.aclose()
 
     app = FastAPI(lifespan=ciclo_de_vida, docs_url=None, redoc_url=None, openapi_url=None)
     telemetria = httpx.AsyncClient(base_url=s.telemetria_url_interna.rstrip("/") or "http://invalido", timeout=10)
+    # El video llega sin pausa; si la cámara deja de mandar 30 s, se corta.
+    camara = httpx.AsyncClient(timeout=httpx.Timeout(10, read=30))
 
+    # La cámara pasa por /camara (mismo origen): el navegador nunca habla con ella.
     csp = (f"default-src 'self'; connect-src 'self'; frame-src 'self' {_origen(s.guacamole_url_publica)}; "
-           f"img-src 'self' data: {_origen(s.camara_url)}; frame-ancestors 'none'; form-action 'self'")
+           f"img-src 'self' data:; frame-ancestors 'none'; form-action 'self'")
 
     @app.middleware("http")
     async def seguridad(request: Request, call_next):
@@ -260,7 +265,7 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     def yo(request: Request):
         ses = sesion_actual(request)
         return {"usuario": ses.usuario, "rol": ses.rol, "apps": [a.nombre for a in s.apps],
-                "telemetria_url": "telemetria/" if s.telemetria_url_interna else "", "camara_url": s.camara_url,
+                "telemetria_url": "telemetria/" if s.telemetria_url_interna else "", "camara_url": "camara" if s.camara_url else "",
                 "turno": info_turno(ses), "turno_expira_s": s.turno_expira_s}
 
     @app.post("/api/turno/tomar")
@@ -450,6 +455,28 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
         if not datos.borrar_reserva(id_):
             raise HTTPException(404, "no existe")
         return {"ok": True}
+
+    # --- Cámara detrás del login ---
+    # ponytail: una conexión a la cámara por cada espectador. Las cámaras admiten pocas (4-10): si hay muchos
+    # mirando a la vez, repartir un solo stream entre todos.
+
+    @app.get("/camara")
+    async def ver_camara(request: Request):
+        sesion_actual(request)
+        if not s.camara_url:
+            raise HTTPException(404, "cámara no configurada")
+        try:
+            r = await camara.send(camara.build_request("GET", s.camara_url), stream=True)
+        except httpx.HTTPError as e:
+            log.error("La cámara no responde: %s", e)
+            raise HTTPException(502, "La cámara no está disponible.") from e
+        if r.status_code != 200:
+            await r.aclose()
+            log.error("La cámara respondió %s", r.status_code)
+            raise HTTPException(502, "La cámara no está disponible.")
+        # MJPEG (multipart/x-mixed-replace) o una foto suelta: se pasa tal cual, con su tipo.
+        return StreamingResponse(r.aiter_raw(), media_type=r.headers.get("content-type", "image/jpeg"),
+                                 background=BackgroundTask(r.aclose))
 
     # --- Telemetría detrás del login ---
     # ponytail: proxy mínimo (respuestas en memoria). Alcanza para la página y CSVs chicos;

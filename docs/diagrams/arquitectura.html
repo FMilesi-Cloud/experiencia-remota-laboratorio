@@ -15,7 +15,7 @@
 <body>
   <h1>Arquitectura general</h1>
   <p>Qué piezas hay, dónde corre cada una y cómo se conectan. El alumno solo necesita un navegador.</p>
-  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+  <p class="fecha">Última actualización: 2026-11-27 · Experiencia remota de laboratorio</p>
 
   <pre class="mermaid">
 flowchart TB
@@ -34,7 +34,7 @@ flowchart TB
     VAR["Variador<br/>WEG CFW500"]
     MOTOR(("Motor"))
     ARD["Arduino<br/>sensores"]
-    CAM["Cámara IP<br/>(pendiente)"]
+    CAM["Cámara IP<br/>(a comprar)"]
   end
   NAV -- "HTTP(S) · etapa 2: Cloudflare Tunnel" --> PLAT
   NAV -- "imagen de la app" --> GUAC
@@ -47,7 +47,8 @@ flowchart TB
   PLAT -- "proxy /telemetria" --> TEL
   APPS -- "guarda" --> DOCS
   DOCS -- "al terminar el turno" --> ARCH
-  CAM -. "MJPEG" .-> NAV
+  CAM -. "MJPEG" .-> PLAT
+  PLAT -- "/camara (detrás del login)" --> NAV
   </pre>
 
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>

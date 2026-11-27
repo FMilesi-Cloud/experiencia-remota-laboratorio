@@ -31,7 +31,7 @@ DIAGRAMAS = [
     VAR["Variador<br/>WEG CFW500"]
     MOTOR(("Motor"))
     ARD["Arduino<br/>sensores"]
-    CAM["Cámara IP<br/>(pendiente)"]
+    CAM["Cámara IP<br/>(a comprar)"]
   end
   NAV -- "HTTP(S) · etapa 2: Cloudflare Tunnel" --> PLAT
   NAV -- "imagen de la app" --> GUAC
@@ -44,7 +44,8 @@ DIAGRAMAS = [
   PLAT -- "proxy /telemetria" --> TEL
   APPS -- "guarda" --> DOCS
   DOCS -- "al terminar el turno" --> ARCH
-  CAM -. "MJPEG" .-> NAV"""),
+  CAM -. "MJPEG" .-> PLAT
+  PLAT -- "/camara (detrás del login)" --> NAV"""),
 
     ("sesion-del-alumno", "Una sesión de laboratorio, paso a paso",
      "Desde que el alumno inicia sesión hasta que termina su turno y descarga sus archivos.",
@@ -149,9 +150,10 @@ DIAGRAMAS = [
   L3["RemoteApp<br/>solo la ventana de la app, sin escritorio"]
   L4["Usuario de Windows restringido<br/>sin consola, PowerShell, registro ni Explorador"]
   L5["Usuario estándar<br/>sin permisos de administrador · carpeta del proyecto solo para admins"]
+  L5b["Lista blanca de ejecutables · App Control<br/>solo arranca lo permitido · a instalar en la MiniPC"]
   L6["Red<br/>el puerto 3389 nunca se expone · solo Guacamole llega a la MiniPC"]
   L7["Físico<br/>parada de emergencia, límites del CFW500, tablero a cero al terminar el turno"]
-  L0 --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7"""),
+  L0 --> L1 --> L2 --> L3 --> L4 --> L5 --> L5b --> L6 --> L7"""),
 
     ("despliegue", "Despliegue en el laboratorio",
      "Dónde se instala cada cosa. Etapa 1: red de la facultad. Etapa 2: acceso desde otras sedes.",

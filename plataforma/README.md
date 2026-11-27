@@ -9,7 +9,8 @@ flowchart LR
   P -- "token cifrado<br/>guacamole-auth-json" --> G["Guacamole :8080"]
   G -- "RDP RemoteApp" --> M["MiniPC<br/>SuperDrive G2 / WPS"]
   P -- "proxy /telemetria" --> T["lab-telemetria<br/>127.0.0.1:8000"]
-  C["Cámara IP<br/>MJPEG"] -.-> N
+  C["Cámara IP<br/>MJPEG"] -.-> P
+  P -- "/camara" --> N
 ```
 
 Todos los diagramas: [`../docs/DIAGRAMAS.md`](../docs/DIAGRAMAS.md).
@@ -34,6 +35,8 @@ Todos los diagramas: [`../docs/DIAGRAMAS.md`](../docs/DIAGRAMAS.md).
 - **Mis archivos:** al terminar el turno, lo que el alumno dejó en Documentos del usuario remoto
   (`PLAT_CARPETA_DOCUMENTOS`) y las grabaciones de telemetría de su turno pasan a `archivos/<alumno>/<turno>/`;
   las descarga desde el portal. Documentos queda vacío para el siguiente. El docente ve las de todos.
+- **Cámara detrás del login:** la plataforma la sirve en `/camara`; el navegador nunca habla con la cámara
+  (`PLAT_CAMARA_URL` es la dirección que ve el servidor, puede llevar usuario y contraseña).
 - **Tablero:** gemelo digital (simulado). Al terminar el turno vuelve a cero (el motor se detiene).
 - **Grabación:** Guacamole graba cada sesión en video en `guacamole/grabaciones/`.
   Para verla, usar `guacenc` o el reproductor de Guacamole.
@@ -72,7 +75,7 @@ Tests: `pytest`
 ## Pendientes
 
 - [ ] Probar en la MiniPC con SuperDrive G2, WPS y el variador (Etapa 1).
-- [ ] Cámara: si es solo RTSP (sin MJPEG) hace falta un conversor. Con HTTPS, pasarla por el túnel o por un proxy.
+- [x] Cámara detrás del login (`/camara`). Si es solo RTSP (sin MJPEG) hace falta un conversor.
 - [ ] Fase 2: Cloudflare Tunnel con `/guacamole/*` → :8080 y el resto → :8100 (mismo dominio),
       `PLAT_COOKIE_SEGURA=true`.
 - [x] Reserva de turnos por horario.

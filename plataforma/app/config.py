@@ -48,7 +48,10 @@ class Settings(BaseSettings):
     # La telemetría se sirve a través de la plataforma en /telemetria/ (detrás del login), así que
     # solo tiene que escuchar en esta PC. Vacío = no se muestra.
     telemetria_url_interna: str = "http://127.0.0.1:8000"
-    camara_url: str = ""  # stream MJPEG de la cámara IP (se muestra con <img>)
+    # Stream MJPEG (o foto JPEG) de la cámara IP, visto desde ESTE servidor. La plataforma lo sirve en /camara
+    # detrás del login: el navegador nunca habla con la cámara. Acepta usuario y contraseña en la URL
+    # (http://usuario:clave@192.168.1.50/video.mjpg, autenticación básica). Vacío = no se muestra.
+    camara_url: str = ""
 
     # Archivos del alumno: al terminar el turno, lo que quedó en Documentos del usuario remoto se mueve a
     # carpeta_archivos/<alumno>/<fecha_hora del turno>/ y se descarga desde "Mis archivos".

@@ -10,6 +10,7 @@ Las restricciones se apilan en capas. Ninguna alcanza sola.
 | 3b. Todo a Documentos | `restringir-usuario.ps1` redirige Escritorio, Descargas, Imágenes, Música y Videos a Documentos y quita escritura en la carpeta Pública. La plataforma pasa Documentos a "Mis archivos" del alumno al terminar el turno. | Script listo, falta probar |
 | 4. Usuario estándar | Sin permisos de administrador, no puede instalar ni tocar la configuración del sistema ni ver carpetas de otros usuarios. | Hecho (`prueba-remota`) |
 | 5. Red | El 3389 no se expone; solo Guacamole llega a la MiniPC. | Hecho |
+| 6. Lista blanca de ejecutables | `lista-blanca.ps1` (App Control): en toda la PC solo arranca Windows, Archivos de programa, la carpeta del proyecto y lo que se agregue. Cierra lo que las capas 3 y 4 no pueden: un programa que lanza otro por su cuenta. | Script listo; falta instalarlo en la MiniPC |
 
 ## Capa 2: publicar una app como RemoteApp
 
@@ -52,8 +53,19 @@ Prueba: desde la app, Archivo → Abrir → ir a `C:\Windows\System32`, clic der
 aparecer "Esta operación se canceló debido a restricciones".
 
 **Límite conocido:** son políticas del shell de Windows. Un programa que lanza otros procesos por su cuenta no
-queda bloqueado. El cierre completo es una lista blanca de ejecutables con **App Control for Business / AppLocker**.
-Hay que verificar si se puede aplicar en la edición Pro de la MiniPC. Hacerlo si la práctica sale de la intranet.
+queda bloqueado. Eso lo cierra la capa 6.
+
+## Capa 6: lista blanca de ejecutables
+
+Con **App Control for Business**, que funciona en Windows 11 Pro (AppLocker no se aplica oficialmente en Pro).
+Probado en esta PC que la política se arma bien; instalarla es en la MiniPC. Pasos en `INSTALACION-MINIPC.md`
+(paso 8): primero auditoría, `-Revisar` lo que se habría bloqueado, después `-Aplicar`.
+
+- Es para **toda la PC**, también para el administrador.
+- Permite: Windows y lo firmado por Microsoft, los drivers ya instalados (el del conversor USB-RS485 y el del
+  Arduino), Archivos de programa, la carpeta del proyecto, el Python de sus entornos y lo que se pase con `-Permitir`.
+- Las reglas por carpeta solo valen si un usuario común no puede escribir ahí (Windows lo controla al ejecutar). Por
+  eso Python tiene que estar instalado para todos los usuarios, no dentro de `C:\Users`.
 
 ## Pendiente para la MiniPC
 

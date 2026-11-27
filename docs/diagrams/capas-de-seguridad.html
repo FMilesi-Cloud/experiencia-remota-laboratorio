@@ -15,7 +15,7 @@
 <body>
   <h1>Capas de seguridad</h1>
   <p>Ninguna capa alcanza sola: se apilan desde Internet hasta el banco físico.</p>
-  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+  <p class="fecha">Última actualización: 2026-11-27 · Experiencia remota de laboratorio</p>
 
   <pre class="mermaid">
 flowchart TB
@@ -25,9 +25,10 @@ flowchart TB
   L3["RemoteApp<br/>solo la ventana de la app, sin escritorio"]
   L4["Usuario de Windows restringido<br/>sin consola, PowerShell, registro ni Explorador"]
   L5["Usuario estándar<br/>sin permisos de administrador · carpeta del proyecto solo para admins"]
+  L5b["Lista blanca de ejecutables · App Control<br/>solo arranca lo permitido · a instalar en la MiniPC"]
   L6["Red<br/>el puerto 3389 nunca se expone · solo Guacamole llega a la MiniPC"]
   L7["Físico<br/>parada de emergencia, límites del CFW500, tablero a cero al terminar el turno"]
-  L0 --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
+  L0 --> L1 --> L2 --> L3 --> L4 --> L5 --> L5b --> L6 --> L7
   </pre>
 
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>

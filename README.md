@@ -9,7 +9,7 @@ El alumno inicia sesión, toma el turno del banco y usa en la misma página:
 - **SuperDrive G2 / WPS**, los programas de WEG que corren en la MiniPC del laboratorio, a través de Guacamole;
 - el **tablero digital**, un gemelo del tablero físico con llaves, botones, potenciómetro y la pantalla del variador;
 - la **telemetría del motor** en vivo (velocidad, corriente, tensión), que se puede grabar a CSV;
-- la **cámara** del banco (pendiente);
+- la **cámara** del banco (lista en el software; falta comprarla);
 - **Mis archivos**, donde descarga lo que guardó durante su turno.
 
 ![Portal del laboratorio remoto](docs/img/portal.png)
@@ -66,10 +66,11 @@ timeline
 | Reservas e historial de turnos | ✅ Funciona | Tests y navegador: el docente reserva franjas, el turno de otro se corta al empezar la reserva, el historial registra cada turno |
 | Reinicio del servidor | ✅ Sin cortes | Sesiones, turno y tablero quedan en la base: probado reiniciando con un alumno en turno |
 | Kit de instalación de la MiniPC | 🟡 Escrito | Guía y scripts listos; falta la prueba en seco del instalador de servicios |
-| Cámara IP | ⬜ Pendiente | Depende del modelo que se compre |
+| Cámara IP | 🟡 Software listo | La plataforma la sirve en `/camara` detrás del login (probado con una cámara MJPEG simulada). Falta comprarla: tiene que dar MJPEG por HTTP |
+| Lista blanca de ejecutables (App Control) | 🟡 Script listo | `lista-blanca.ps1`: probado que arma la política en esta PC; falta instalarla en la MiniPC (auditoría y después aplicada) |
 | Acceso desde otras sedes (Cloudflare) | ⬜ Etapa 2 | Requiere dominio y coordinar con Sistemas de la facultad |
 
-Tests automáticos: **11 de la plataforma** y **28 de la telemetría**, todos pasan.
+Tests automáticos: **12 de la plataforma** y **28 de la telemetría**, todos pasan.
 
 La bitácora completa, con cada decisión y cada problema encontrado, está en [`CONTEXTO.md`](CONTEXTO.md).
 
@@ -96,7 +97,7 @@ flowchart TB
     VAR["Variador<br/>WEG CFW500"]
     MOTOR(("Motor"))
     ARD["Arduino<br/>sensores"]
-    CAM["Cámara IP<br/>(pendiente)"]
+    CAM["Cámara IP<br/>(a comprar)"]
   end
   NAV -- "HTTP(S) · etapa 2: Cloudflare Tunnel" --> PLAT
   NAV -- "imagen de la app" --> GUAC
@@ -109,7 +110,8 @@ flowchart TB
   PLAT -- "proxy /telemetria" --> TEL
   APPS -- "guarda" --> DOCS
   DOCS -- "al terminar el turno" --> ARCH
-  CAM -. "MJPEG" .-> NAV
+  CAM -. "MJPEG" .-> PLAT
+  PLAT -- "/camara (detrás del login)" --> NAV
 ```
 
 La idea central: **la MiniPC queda conectada físicamente al banco** y por Internet solo viaja la imagen. SuperDrive G2 y
@@ -317,9 +319,10 @@ flowchart TB
   L3["RemoteApp<br/>solo la ventana de la app, sin escritorio"]
   L4["Usuario de Windows restringido<br/>sin consola, PowerShell, registro ni Explorador"]
   L5["Usuario estándar<br/>sin permisos de administrador · carpeta del proyecto solo para admins"]
+  L5b["Lista blanca de ejecutables · App Control<br/>solo arranca lo permitido · a instalar en la MiniPC"]
   L6["Red<br/>el puerto 3389 nunca se expone · solo Guacamole llega a la MiniPC"]
   L7["Físico<br/>parada de emergencia, límites del CFW500, tablero a cero al terminar el turno"]
-  L0 --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
+  L0 --> L1 --> L2 --> L3 --> L4 --> L5 --> L5b --> L6 --> L7
 ```
 
 Puntos clave:
@@ -490,12 +493,14 @@ flowchart LR
   negra que apareció en las pruebas venía de sesiones viejas que quedaban abiertas, y ya está resuelta: ver
   [`RESTRICCIONES.md`](plataforma/windows/RESTRICCIONES.md).
 - **Las restricciones de Windows son políticas del shell.** Si un programa abre otros por su cuenta, no lo frenan.
-  Antes de abrir a Internet conviene evaluar una lista blanca de ejecutables (App Control / AppLocker).
+  Para eso está la lista blanca de ejecutables (`lista-blanca.ps1`, App Control), que hay que instalar en la MiniPC
+  antes de abrir a Internet. Es para toda la PC, no solo para `lab-remoto`: primero va en modo auditoría.
 - **SuperDrive G2 y WPS no pueden usar el puerto RS485 al mismo tiempo.** El alumno usa uno y después el otro.
 - **El tablero digital no mueve el banco real.** Para eso hace falta hardware que genere 0-10 V en la entrada
   analógica del CFW500 y active sus entradas digitales, y una revisión de seguridad (parada de emergencia,
   enclavamientos, qué pasa si se corta la conexión).
-- **La cámara** depende del modelo: si solo da RTSP, sin MJPEG, hace falta un conversor.
+- **La cámara** tiene que dar MJPEG por HTTP: si solo da RTSP hace falta un conversor. La plataforma abre una
+  conexión a la cámara por cada persona mirando, y las cámaras admiten pocas (4 a 10).
 - **Licencias:** falta confirmar que las de SuperDrive G2 y WPS permitan el uso remoto.
 
 ---

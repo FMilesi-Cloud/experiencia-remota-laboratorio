@@ -235,6 +235,21 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   sin volver atrás (la salida de `docker compose` contaminaba el valor de retorno de la función: una lista es
   "verdadera" en PowerShell); corregido con `Out-Host`; con el arreglo, v5 rota → volvió sola a v4 y quedó andando.
   No probado todavía: el modo ZIP y el modo servicio (MiniPC).
+- **Cámara detrás del login** (`/camara`, `main.py`): la plataforma pide el stream a la cámara y lo pasa tal cual
+  (MJPEG o foto), solo a usuarios logueados. El navegador nunca habla con la cámara: `PLAT_CAMARA_URL` pasa a ser la
+  dirección que ve el servidor (admite usuario y contraseña en la URL) y la CSP ya no incluye su origen. Así funciona
+  igual por Cloudflare sin exponerla. Límite (`ponytail`): una conexión a la cámara por espectador; las cámaras
+  admiten 4 a 10. Test nuevo `test_camara.py` con una cámara MJPEG falsa con autenticación (12 tests plataforma).
+  Probado en el navegador con una cámara falsa que alterna dos imágenes: el panel muestra el video en vivo y el
+  navegador no hizo ningún pedido a la cámara.
+- **Lista blanca de ejecutables:** `plataforma/windows/lista-blanca.ps1` (App Control for Business; en esta PC con
+  Windows 11 Pro están `ConfigCI` y `CiTool`). Base `DefaultWindows_Audit` + drivers instalados (por firmante) +
+  reglas por carpeta (Archivos de programa, carpeta del proyecto, Python de los `.venv`, `-Permitir`). Modos:
+  auditoría (por defecto), `-Revisar` (eventos 3076/3077), `-Aplicar`, `-Quitar`. Vale para toda la PC.
+  Probado sin instalar (no corre como admin acá): arma la política, la convierte a `.cip`; el escaneo de drivers tarda
+  ~70 s. Bug encontrado al probar: `New-CIPolicy -Rules` no acepta un arreglo de arreglos (cada
+  `New-CIPolicyRule` devuelve uno); se arma la lista con `+=`. **No probado:** instalarla con `CiTool` ni el bloqueo
+  real (MiniPC). En esta PC el Python es por usuario (`AppData`): ahí la regla por carpeta no valdría; el script avisa.
 - **Flujo de trabajo:** la MiniPC sigue solo a `main`; las iteraciones van en otra rama (`desarrollo`) y pasan a `main`
   cuando están probadas.
 
@@ -245,7 +260,7 @@ Orden y forma de encararlos: [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md).
 - [x] RemoteApp con Word en esta PC.
 - [ ] RemoteApp con SuperDrive G2 y WPS en la MiniPC (un `.reg` por app + `preparar-remoteapp.ps1`).
 - [x] Probar `restringir-usuario.ps1` (cmd bloqueado desde el diálogo Abrir) y el cierre automático de sesiones.
-- [ ] Evaluar lista blanca de ejecutables (App Control / AppLocker) antes de abrir a Internet.
+- [ ] Instalar la lista blanca de ejecutables en la MiniPC (`lista-blanca.ps1`: auditoría → aplicar) antes de abrir a Internet.
 - [ ] Definir sensores (laboratorio) y conectar el Arduino real.
 - [ ] Cámara IP (modelo a definir: MJPEG directo o conversor si es solo RTSP).
 - [x] Login en la telemetría (vía plataforma).
@@ -257,5 +272,5 @@ Orden y forma de encararlos: [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md).
 - [ ] Correr `restringir-usuario.ps1` de nuevo sobre `prueba-remota` para probar la redirección a Documentos.
 - [ ] Tablero real: hardware para actuar (relés/salidas) + revisión de seguridad.
 - [ ] Decisiones del laboratorio: ver sección 7 de la propuesta.
-- [ ] Cámara servida por la plataforma (`/camara` detrás del login) antes de abrir a Internet.
+- [x] Cámara servida por la plataforma (`/camara` detrás del login).
 - [ ] Probar pantalla completa con una app abierta y el inicio rápido en una PC sin Python/Docker.

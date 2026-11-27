@@ -11,8 +11,8 @@ primero lo que se puede probar ya en la PC de desarrollo, en paralelo pedir las 
 | 3 | C. MiniPC | Instalar todo + RemoteApp con SuperDrive G2 y WPS | 2 (licencias, acceso a la MiniPC) | una tarde | vos, con `INSTALACION-MINIPC.md` |
 | 4 | D. Hardware | Arduino real | 2 (sensores) | 1-2 h si el firmware alcanza | vos |
 | 5 | D. Hardware | Cámara IP | 2 (presupuesto) | 30 min si da MJPEG | vos |
-| 6 | E. Antes de Internet | Lista blanca de ejecutables (App Control) | 3 | medio día | vos |
-| 7 | E. Antes de Internet | Cámara pasando por la plataforma | 5 | código, ~1 h | Claude |
+| 6 | E. Antes de Internet | Lista blanca de ejecutables (App Control): script listo, instalar en la MiniPC | 3 | 1 h + uso en auditoría | vos |
+| 7 | E. Antes de Internet | ~~Cámara pasando por la plataforma~~ ✅ hecho 2026-11-27 | — | — | — |
 | 8 | E. Internet | Cloudflare Tunnel + Access | 2 (Sistemas, dominio), 6, 7 | medio día | vos + Sistemas |
 | 9 | F. Cuando haga falta | ~~Reserva de turnos por horario~~ ✅ hecho 2026-11-27 | — | — | — |
 | 10 | F. Etapa 3 | Valores calculados (potencia, comparación con datos de placa) | 4 (Arduino real) | código, ~medio día | Claude |
@@ -26,8 +26,8 @@ configuración, decisión del laboratorio o hardware.
 
 | Qué | Etapa del mapa | Bloqueado por |
 |---|---|---|
-| Cámara servida por la plataforma en `/camara` (el túnel de Cloudflare solo lleva a la plataforma y a `/guacamole`) | 2 | la cámara |
-| Script de lista blanca de ejecutables (App Control, auditoría → aplicada) | 2 | la MiniPC |
+| ✅ Cámara servida por la plataforma en `/camara` (2026-11-27) | 2 | — |
+| ✅ Script de lista blanca de ejecutables (2026-11-27; falta instalarlo en la MiniPC) | 2 | — |
 | ✅ Reserva de turnos (2026-11-27) | 3 | — |
 | Valores calculados: potencia y comparación con datos de placa | 3 | qué mide el Arduino real |
 | ✅ Historial de sesiones por alumno (2026-11-27) | 3 | — |
@@ -112,13 +112,12 @@ conversor (go2rtc), que es un servicio más.
 
 ## Fase E: antes de abrir a Internet
 
-**Cámara por la plataforma (código, lo hago yo cuando esté la cámara).** Hoy el navegador del alumno pide el video
-directo a la cámara. En la red local anda, pero desde afuera la cámara no se ve (y no hay que exponerla). Solución:
-que la plataforma la sirva en `/camara` detrás del login, igual que la telemetría.
+**Cámara por la plataforma: hecho.** La plataforma la sirve en `/camara` detrás del login; el navegador nunca habla
+con la cámara, así que por el túnel de Cloudflare no hay que agregar nada.
 
 **Lista blanca de ejecutables.** AppLocker no se aplica oficialmente en Windows Pro; **App Control for Business sí**.
-Lo rápido: armar una política que permita Windows, Archivos de programa y las carpetas de SuperDrive G2 / WPS,
-probarla primero en **modo auditoría** (solo registra) y recién después aplicarla. Hacerlo en la MiniPC.
+El script está listo (`plataforma/windows/lista-blanca.ps1`); se instala en la MiniPC siguiendo el paso 8 de
+`INSTALACION-MINIPC.md`: auditoría, `-Revisar`, y recién después `-Aplicar`.
 
 **Cloudflare Tunnel + Access.** Sin tocar código, como en el diagrama de despliegue del README: un solo nombre
 (`lab.<dominio>`) con dos reglas en el túnel, `/guacamole` → `localhost:8080` y el resto → `localhost:8100`, Access con
