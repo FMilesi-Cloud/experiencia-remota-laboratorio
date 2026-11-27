@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     # Conexión RDP a la MiniPC. La contraseña solo la conoce este servidor: nunca llega al navegador.
     rdp_host: str = "host.docker.internal"
     rdp_puerto: int = 3389
-    rdp_usuario: str = "lab-remoto"
+    # UTNAdmin, la cuenta de la MiniPC, sin contraseña (decisión del 2026-11-27, ver CONTEXTO.md). Sin contraseña
+    # Windows no deja entrar por RDP salvo con preparar-remoteapp.ps1 -PermitirSinContrasena.
+    rdp_usuario: str = "UTNAdmin"
     rdp_password: str = ""
     rdp_seguridad: str = "nla"
 
@@ -63,7 +65,7 @@ class Settings(BaseSettings):
 
     # Archivos del alumno: al terminar el turno, lo que quedó en Documentos del usuario remoto se mueve a
     # carpeta_archivos/<alumno>/<fecha_hora del turno>/ y se descarga desde "Mis archivos".
-    # Vacío = no se recolecta (ej. C:\Users\lab-remoto\Documents en la MiniPC).
+    # Vacío = no se recolecta (ej. C:\Users\UTNAdmin\Documents en la MiniPC).
     carpeta_documentos: Path | None = None
     carpeta_archivos: Path = Path("archivos")
 
@@ -79,7 +81,7 @@ class Settings(BaseSettings):
         if v is None or str(v).strip() == "":
             return None
         if not Path(v).is_absolute():
-            raise ValueError("PLAT_CARPETA_DOCUMENTOS tiene que ser una ruta completa (ej. C:\\Users\\lab-remoto\\Documents)")
+            raise ValueError("PLAT_CARPETA_DOCUMENTOS tiene que ser una ruta completa (ej. C:\\Users\\UTNAdmin\\Documents)")
         return v
 
     # Turno: si el navegador del alumno deja de dar señales por este tiempo, el banco se libera.

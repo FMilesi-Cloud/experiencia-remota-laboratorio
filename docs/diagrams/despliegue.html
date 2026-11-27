@@ -15,7 +15,7 @@
 <body>
   <h1>Despliegue en el laboratorio</h1>
   <p>Dónde se instala cada cosa. Etapa 1: red de la facultad. Etapa 2: acceso desde otras sedes.</p>
-  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+  <p class="fecha">Última actualización: 2026-11-27 · Experiencia remota de laboratorio</p>
 
   <pre class="mermaid">
 flowchart TB
@@ -27,7 +27,7 @@ flowchart TB
     ALI["PCs de la facultad<br/>etapa 1"]
     subgraph MP["MiniPC · Windows 11 Pro"]
       SVC["Tareas al inicio de Windows<br/>Plataforma :8100 · Telemetría :8000"]
-      RDP["Escritorio Remoto :3389<br/>usuario lab-remoto"]
+      RDP["Escritorio Remoto :3389<br/>usuario UTNAdmin"]
     end
     GB["Guacamole :8080<br/>A: equipo Linux aparte<br/>B: Docker en la MiniPC"]
   end

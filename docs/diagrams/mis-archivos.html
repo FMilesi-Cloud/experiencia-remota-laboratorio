@@ -15,12 +15,12 @@
 <body>
   <h1>Mis archivos</h1>
   <p>Cómo llegan al alumno los archivos que guardó en la MiniPC, sin que el siguiente alumno los vea.</p>
-  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+  <p class="fecha">Última actualización: 2026-11-27 · Experiencia remota de laboratorio</p>
 
   <pre class="mermaid">
 flowchart TD
   A["El alumno guarda en Documentos<br/>Escritorio, Descargas, Imágenes: redirigidos a Documentos"] --> B["Termina el turno<br/>botón, inactividad o docente"]
-  B --> C["La plataforma mueve Documentos de lab-remoto<br/>a archivos/alumno/AAAA-MM-DD_HHMM/"]
+  B --> C["La plataforma mueve Documentos de UTNAdmin<br/>a archivos/alumno/AAAA-MM-DD_HHMM/"]
   B --> D["Corta su grabación de telemetría<br/>y la copia a .../telemetria/"]
   C --> E{"¿Algún archivo<br/>sigue abierto?"}
   E -- No --> F["Documentos queda vacío<br/>para el siguiente alumno"]

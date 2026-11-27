@@ -71,7 +71,7 @@ foreach ($par in @(@($Plat, "plataforma"), @($Tel, "lab-telemetria"))) {
 }
 if ($modo -like "servicio*") {
     $acl = (Get-Acl $Raiz).Access | Where-Object { $_.IdentityReference -match "Usuarios|Users|Todos|Everyone|Usuarios autentificados|Authenticated" }
-    if ($acl) { Falta "La carpeta del proyecto la pueden leer usuarios comunes: lab-remoto podría leer los .env (contraseñas)" "Volver a correr instalar-servicios.ps1 (sin -SinProtegerCarpeta)" }
+    if ($acl) { Falta "La carpeta del proyecto la pueden leer usuarios comunes: el usuario remoto podría leer los .env (contraseñas)" "Volver a correr instalar-servicios.ps1 (sin -SinProtegerCarpeta)" }
     else { Ok "Carpeta del proyecto protegida (solo administradores)" }
 }
 
@@ -93,7 +93,10 @@ elseif ($cfg) {
         else { Falta "La clave NO coincide con JSON_SECRET_KEY de plataforma\guacamole\.env" "Poner la misma en los dos archivos y reiniciar Guacamole (docker compose up -d)" }
     }
     if ($cfg.rdp_password_cargada) { Ok "Usuario de Windows para las apps: $($cfg.rdp_usuario) (contraseña cargada)" }
-    else { Falta "PLAT_RDP_PASSWORD vacía: las apps no van a abrir" "Cargar la contraseña de $($cfg.rdp_usuario) en plataforma\.env" }
+    elseif ((Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -ErrorAction SilentlyContinue).LimitBlankPasswordUse -eq 0) {
+        Aviso "Usuario de Windows para las apps: $($cfg.rdp_usuario), SIN contraseña (Windows acepta cuentas sin contraseña por la red)" "Ponerle contraseña y cargarla en PLAT_RDP_PASSWORD"
+    }
+    else { Falta "PLAT_RDP_PASSWORD vacía y Windows no deja entrar sin contraseña: las apps no van a abrir" "Cargar la contraseña de $($cfg.rdp_usuario) en plataforma\.env, o preparar-remoteapp.ps1 -PermitirSinContrasena" }
     Info "Apps: $(($cfg.apps | ForEach-Object { "$($_.nombre) ($(if ($_.remote_app) { $_.remote_app } else { 'escritorio completo' }))" }) -join ', ')"
     $docentes = if ($cfg.usuarios) { $cfg.usuarios.docente } else { 0 }
     $alumnos = if ($cfg.usuarios) { $cfg.usuarios.alumno } else { 0 }
@@ -155,14 +158,15 @@ elseif ($guacResponde -and $cfg.token_guacamole) { Falta "Guacamole rechaza los 
 Seccion "Escritorio Remoto y apps"
 $ts = Get-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server'
 if ($ts.fDenyTSConnections -eq 0) { Ok "Escritorio Remoto habilitado" } else { Falta "Escritorio Remoto deshabilitado" "Configuración > Sistema > Escritorio remoto: Activar" }
-$usuarioRdp = if ($cfg) { $cfg.rdp_usuario } else { "lab-remoto" }
+$usuarioRdp = if ($cfg) { $cfg.rdp_usuario } else { "UTNAdmin" }
 $lu = Get-LocalUser $usuarioRdp -ErrorAction SilentlyContinue
 if (-not $lu) { Falta "No existe el usuario de Windows '$usuarioRdp'" "Ver INSTALACION-MINIPC.md, paso 1" }
 else {
     if (-not $lu.Enabled) { Falta "El usuario '$usuarioRdp' está deshabilitado" }
     $enRdp = @(Get-LocalGroupMember -SID S-1-5-32-555 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($usuarioRdp))$" })
     $esAdminLocal = @(Get-LocalGroupMember -SID S-1-5-32-544 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($usuarioRdp))$" })
-    if ($esAdminLocal) { Falta "'$usuarioRdp' es ADMINISTRADOR: el alumno tendría control total de la PC" "Sacarlo del grupo Administradores" }
+    # Aviso y no falla: usar la cuenta de administrador (UTNAdmin) fue una decisión tomada (ver CONTEXTO.md).
+    if ($esAdminLocal) { Aviso "'$usuarioRdp' es ADMINISTRADOR: el alumno tiene control total de la PC" "Usar un usuario estándar con contraseña (ver CONTEXTO.md)" }
     elseif ($enRdp) { Ok "'$usuarioRdp' es usuario estándar y está en 'Usuarios de escritorio remoto'" }
     else { Falta "'$usuarioRdp' no está en 'Usuarios de escritorio remoto'" "Add-LocalGroupMember -SID S-1-5-32-555 -Member $usuarioRdp (como administrador)" }
     $perfil = Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -match "\\$([regex]::Escape($usuarioRdp))$" }

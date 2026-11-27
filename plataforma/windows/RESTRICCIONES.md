@@ -8,7 +8,7 @@ Las restricciones se apilan en capas. Ninguna alcanza sola.
 | 2. RemoteApp | Windows muestra solo la ventana de la app, sin escritorio, barra de tareas ni menú Inicio. | Probado con Word (2026-11-06) |
 | 3. Usuario restringido | `restringir-usuario.ps1` bloquea consola, PowerShell, registro, Administrador de tareas, Panel de control y Explorador, incluso si se intentan abrir desde el diálogo Abrir/Guardar de la app. | Probado (2026-11-06): cmd.exe bloqueado desde Abrir de Word |
 | 3b. Todo a Documentos | `restringir-usuario.ps1` redirige Escritorio, Descargas, Imágenes, Música y Videos a Documentos y quita escritura en la carpeta Pública. La plataforma pasa Documentos a "Mis archivos" del alumno al terminar el turno. | Script listo, falta probar |
-| 4. Usuario estándar | Sin permisos de administrador, no puede instalar ni tocar la configuración del sistema ni ver carpetas de otros usuarios. | Hecho (`prueba-remota`) |
+| 4. Usuario estándar | Sin permisos de administrador, no puede instalar ni tocar la configuración del sistema ni ver carpetas de otros usuarios. **En la MiniPC el usuario es `UTNAdmin` (decisión del 2026-11-27): si es administrador, esta capa no aplica.** | Hecho (`prueba-remota`) |
 | 5. Red | El 3389 no se expone; solo Guacamole llega a la MiniPC. | Hecho |
 | 6. Lista blanca de ejecutables | `lista-blanca.ps1` (App Control): en toda la PC solo arranca Windows, Archivos de programa, la carpeta del proyecto y lo que se agregue. Cierra lo que las capas 3 y 4 no pueden: un programa que lanza otro por su cuenta. | Script listo; falta instalarlo en la MiniPC |
 
@@ -69,5 +69,5 @@ Probado en esta PC que la política se arma bien; instalarla es en la MiniPC. Pa
 
 ## Pendiente para la MiniPC
 
-- Correr `preparar-remoteapp.ps1` con `-Usuario lab-remoto` y los `.reg` de SuperDrive G2 y WPS.
+- Correr `preparar-remoteapp.ps1` con `-Usuario UTNAdmin -PermitirSinContrasena` y los `.reg` de SuperDrive G2 y WPS.
 - Revisar si SuperDrive G2 / WPS necesitan guardar archivos y en qué carpeta. Darle permiso de escritura solo ahí.

@@ -92,8 +92,8 @@ flowchart TB
     subgraph MiniPC["MiniPC · Windows 11 Pro"]
       PLAT["Plataforma web<br/>FastAPI :8100<br/>login · turno · tablero · archivos"]
       TEL["Telemetría<br/>FastAPI :8000 (solo local)"]
-      APPS["SuperDrive G2 / WPS<br/>RemoteApp · usuario lab-remoto"]
-      DOCS[("Documentos<br/>de lab-remoto")]
+      APPS["SuperDrive G2 / WPS<br/>RemoteApp · usuario UTNAdmin"]
+      DOCS[("Documentos<br/>de UTNAdmin")]
       ARCH[("archivos/alumno/turno/")]
     end
     GUAC["Guacamole<br/>Docker :8080"]
@@ -140,7 +140,7 @@ sequenceDiagram
   G-->>P: authToken
   P-->>A: Dirección de Guacamole con el token
   A->>G: Ve la app dentro del portal
-  G->>W: RDP RemoteApp como lab-remoto
+  G->>W: RDP RemoteApp como UTNAdmin
   loop Cada 30 segundos
     A->>P: Latido (sigo conectado)
   end
@@ -291,13 +291,13 @@ flowchart TB
 
 <p align="center"><img src="docs/img/mis-archivos.png" alt="Panel Mis archivos" width="800"></p>
 
-Todos los alumnos usan el **mismo usuario de Windows** (`lab-remoto`). Por eso no sirve una nube compartida, como
+Todos los alumnos usan el **mismo usuario de Windows** (`UTNAdmin`). Por eso no sirve una nube compartida, como
 OneDrive: cada alumno vería los archivos de todos. La plataforma, en cambio, separa los archivos de cada uno:
 
 ```mermaid
 flowchart TD
   A["El alumno guarda en Documentos<br/>Escritorio, Descargas, Imágenes: redirigidos a Documentos"] --> B["Termina el turno<br/>botón, inactividad o docente"]
-  B --> C["La plataforma mueve Documentos de lab-remoto<br/>a archivos/alumno/AAAA-MM-DD_HHMM/"]
+  B --> C["La plataforma mueve Documentos de UTNAdmin<br/>a archivos/alumno/AAAA-MM-DD_HHMM/"]
   B --> D["Corta su grabación de telemetría<br/>y la copia a .../telemetria/"]
   C --> E{"¿Algún archivo<br/>sigue abierto?"}
   E -- No --> F["Documentos queda vacío<br/>para el siguiente alumno"]
@@ -321,7 +321,7 @@ flowchart TB
   L2["La plataforma arma la conexión<br/>el alumno no elige qué abrir ni ve contraseñas"]
   L3["RemoteApp<br/>solo la ventana de la app, sin escritorio"]
   L4["Usuario de Windows restringido<br/>sin consola, PowerShell, registro ni Explorador"]
-  L5["Usuario estándar<br/>sin permisos de administrador · carpeta del proyecto solo para admins"]
+  L5["Usuario de Windows UTNAdmin, sin contraseña<br/>si es administrador, esta capa no protege · carpeta del proyecto solo para admins"]
   L5b["Lista blanca de ejecutables · App Control<br/>solo arranca lo permitido · a instalar en la MiniPC"]
   L6["Red<br/>el puerto 3389 nunca se expone · solo Guacamole llega a la MiniPC"]
   L7["Físico<br/>parada de emergencia, límites del CFW500, tablero a cero al terminar el turno"]
@@ -333,7 +333,7 @@ Puntos clave:
 - **El puerto de Escritorio Remoto (3389) nunca se abre a Internet.** Solo Guacamole llega a la MiniPC.
 - **Contraseñas** guardadas con scrypt, **bloqueo de 5 minutos** después de 5 intentos fallidos, cookie `HttpOnly` y
   `SameSite=Strict`, chequeo de `Origin` contra CSRF y una política de contenido (CSP) estricta.
-- **Los secretos** (contraseña de `lab-remoto` y clave de Guacamole) viven en archivos `.env` que **no están en este
+- **Los secretos** (clave de Guacamole y, si tuviera, contraseña del usuario de Windows) viven en archivos `.env` que **no están en este
   repositorio**. En la MiniPC, el instalador deja la carpeta legible solo para administradores, así el alumno no puede
   leerlos desde el diálogo "Abrir" de una app.
 - **La telemetría no tiene login propio**: escucha solo en la propia PC y se accede a través de la plataforma.
@@ -427,7 +427,7 @@ flowchart TB
     ALI["PCs de la facultad<br/>etapa 1"]
     subgraph MP["MiniPC · Windows 11 Pro"]
       SVC["Tareas al inicio de Windows<br/>Plataforma :8100 · Telemetría :8000"]
-      RDP["Escritorio Remoto :3389<br/>usuario lab-remoto"]
+      RDP["Escritorio Remoto :3389<br/>usuario UTNAdmin"]
     end
     GB["Guacamole :8080<br/>A: equipo Linux aparte<br/>B: Docker en la MiniPC"]
   end
@@ -445,7 +445,7 @@ Los scripts que usa están en [`plataforma/windows/`](plataforma/windows/):
 | Script | Qué hace |
 |---|---|
 | `preparar-remoteapp.ps1` | Publica SuperDrive G2 y WPS como RemoteApp, configura el cierre automático de sesiones desconectadas y cierra las que hayan quedado colgadas |
-| `restringir-usuario.ps1` | Bloquea consola, PowerShell, registro, Explorador, etc. para `lab-remoto` y redirige sus carpetas a Documentos |
+| `restringir-usuario.ps1` | Bloquea consola, PowerShell, registro, Explorador, etc. para el usuario remoto y redirige sus carpetas a Documentos |
 | `instalar-servicios.ps1` | Deja la plataforma y la telemetría arrancando solas con Windows y protege la carpeta del proyecto |
 
 ### Actualizar una instalación
@@ -497,7 +497,7 @@ flowchart LR
   [`RESTRICCIONES.md`](plataforma/windows/RESTRICCIONES.md).
 - **Las restricciones de Windows son políticas del shell.** Si un programa abre otros por su cuenta, no lo frenan.
   Para eso está la lista blanca de ejecutables (`lista-blanca.ps1`, App Control), que hay que instalar en la MiniPC
-  antes de abrir a Internet. Es para toda la PC, no solo para `lab-remoto`: primero va en modo auditoría.
+  antes de abrir a Internet. Es para toda la PC, no solo para el usuario remoto: primero va en modo auditoría.
 - **SuperDrive G2 y WPS no pueden usar el puerto RS485 al mismo tiempo.** El alumno usa uno y después el otro.
 - **El tablero digital no mueve el banco real.** Para eso hace falta hardware que genere 0-10 V en la entrada
   analógica del CFW500 y active sus entradas digitales, y una revisión de seguridad (parada de emergencia,
@@ -508,6 +508,9 @@ flowchart LR
   Internet la cubre Cloudflare Access.
 - **Si se corta la conexión del alumno, el turno se libera a los 5 minutos.** Recién ahí el tablero vuelve a cero y
   el banco queda libre para otro.
+- **El usuario remoto es `UTNAdmin`, sin contraseña.** Para que Escritorio Remoto lo acepte se desactiva la
+  protección de Windows contra cuentas sin contraseña en toda la MiniPC, y si `UTNAdmin` es administrador el alumno
+  tiene control total de la PC (las restricciones no lo frenan). Lo más seguro sería un usuario estándar con contraseña.
 - **Licencias:** falta confirmar que las de SuperDrive G2 y WPS permitan el uso remoto.
 
 ---

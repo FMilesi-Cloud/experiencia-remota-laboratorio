@@ -41,8 +41,14 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   Cloudflare Access con mail institucional por delante.
 - **Turno:** lo toma el primero que llega. Se libera solo si el navegador deja de dar señales por 5 min (antes 90 s; cambiado el 2026-11-27). El docente puede
   tomar el control. Al liberarse, se cierra la sesión de Guacamole y se corta el RDP.
-- **Cuentas sin contraseña no sirven para RDP:** Windows lo bloquea por defecto (`LimitBlankPasswordUse=1`). No se toca
-  esa política. Por eso la prueba usa `prueba-remota` (usuario estándar con contraseña), no la cuenta personal.
+- **Usuario remoto en la MiniPC: `UTNAdmin`, sin contraseña** (decisión del usuario, 2026-11-27, después de
+  advertirle los riesgos; antes era `lab-remoto`, estándar con contraseña). Windows bloquea el RDP de cuentas sin
+  contraseña (`LimitBlankPasswordUse=1`): `preparar-remoteapp.ps1 -PermitirSinContrasena` lo desactiva para toda la PC.
+  Costos: cualquiera que llegue al 3389 entra como `UTNAdmin`; si es administrador, el alumno tiene control total
+  (capas 3 y 4 de `RESTRICCIONES.md` no lo frenan, puede leer los `.env`); `restringir-usuario.ps1` también le
+  bloquearía la consola al que administra con esa cuenta; "Mis archivos" mueve todo lo de sus Documentos al terminar
+  cada turno. En la PC de desarrollo la prueba sigue con `prueba-remota`. El inicio rápido (`INICIAR.cmd`, para
+  probar en cualquier PC) sigue creando `lab-remoto` con contraseña aleatoria.
 - **Solo ciertas apps:** se arma en capas (ver `plataforma/windows/RESTRICCIONES.md`).
 - **Gemelo digital del tablero** (panel "Tablero" del portal), según [`docs/img/foto-tablero.jpg`](docs/img/foto-tablero.jpg) con las correcciones del
   2026-11-07: **4 llaves** (2x2; el CFW500 tiene 4 entradas digitales DI1..DI4), 3 testigos rojos que en el gemelo son
@@ -280,6 +286,25 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
 - **README: estado del proyecto actualizado** (aviso de estado, línea de tiempo, tabla y limitaciones): cámara C922
   probada, operación de la MiniPC (actualizar, diagnosticar, respaldar), lista blanca en la Etapa 2, turno de 5 min,
   `/camara` sin login, 14 + 28 tests. Diagrama `estado-del-proyecto` regenerado y verificado que Mermaid lo dibuja.
+- **Pendientes:** se sacaron las decisiones del laboratorio de la lista (pedido del usuario).
+- **Usuario remoto `UTNAdmin` sin contraseña** (ver Decisiones): `rdp_usuario` por defecto, `.env.example`, guía de la
+  MiniPC, diagramas y docs. `preparar-remoteapp.ps1 -PermitirSinContrasena` (pone `LimitBlankPasswordUse=0`) y ya no
+  cierra la sesión desde la que se corre (antes cerraba todas las del usuario, incluida la propia si era el mismo).
+  `restringir-usuario.ps1` se niega a restringir la cuenta con la que se corre. `DIAGNOSTICO`: sin contraseña o
+  administrador pasan de falla a aviso. **No probado:** RDP con contraseña vacía desde Guacamole (puede hacer falta
+  `PLAT_RDP_SEGURIDAD=tls`).
+- **A1 (restricciones) falló en esta PC:** `reg load` del registro de `prueba-remota` da "El nombre del archivo o la
+  extensión es demasiado largo" (sin sesión ni colmena cargada). Causa sin encontrar; `restringir-usuario.ps1` ahora
+  muestra el mensaje de `reg`. A2 no llegó a correr.
+- **Fase A (pruebas en esta PC)**, mientras el usuario instala la MiniPC:
+  - A3 pantalla completa: el código del portal funciona (el clic llega con gesto del usuario y pide pantalla completa al
+    marco de la app), pero el panel del navegador de Claude no la concede (el pedido queda sin respuesta). No se abrió
+    una app real: el Escritorio Remoto como `prueba-remota` desconectaría la sesión de la consola (Windows Pro, una sola
+    sesión). Falta probarlo en Chrome y en el celular.
+  - A4 inicio rápido en PC limpia: no se puede en esta PC (sin Windows Sandbox; activarlo pide administrador).
+  - A1 y A2 piden administrador: script de prueba que hace las dos solo y deja un informe (registro de
+    `prueba-remota`, permiso en Pública, un proceso que corre como `prueba-remota` guarda en el Escritorio y tiene que
+    quedar en Documents, y `recolectar()` mueve ese Documents real). Sin sesión de Escritorio Remoto. Pendiente de correr.
 - **Operación** (guía nueva [`OPERACION.md`](OPERACION.md)):
   - **`DIAGNOSTICO.cmd`** (`inicio-rapido/diagnostico.ps1` + `diagnostico_plataforma.py`): revisa Windows, proyecto,
     configuración (incluye clave de Guacamole igual en los dos `.env`), servicios (Arduino sin datos → lista puertos
@@ -314,6 +339,5 @@ Orden y forma de encararlos: [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md).
 - [x] Archivos del alumno accesibles en forma remota ("Mis archivos").
 - [ ] Correr `restringir-usuario.ps1` de nuevo sobre `prueba-remota` para probar la redirección a Documentos.
 - [ ] Tablero real: hardware para actuar (relés/salidas) + revisión de seguridad.
-- [ ] Decisiones del laboratorio: ver sección 7 de la propuesta.
 - [x] Cámara servida por la plataforma (`/camara` detrás del login).
 - [ ] Probar pantalla completa con una app abierta y el inicio rápido en una PC sin Python/Docker.

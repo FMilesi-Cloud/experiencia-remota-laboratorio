@@ -7,7 +7,7 @@
 # la carpeta del proyecto (C:\lab-remoto: Python de la plataforma y la telemetría), el Python con el que se
 # crearon sus entornos y las carpetas que se agreguen con -Permitir.
 #
-# OJO: la política es para TODA la PC, incluido el administrador (no solo para lab-remoto).
+# OJO: la política es para TODA la PC, incluido el administrador (no solo para el usuario remoto).
 # Por eso primero va en modo AUDITORÍA (no bloquea nada, solo registra) y recién después se aplica.
 #
 # Correr en PowerShell COMO ADMINISTRADOR, en la MiniPC:

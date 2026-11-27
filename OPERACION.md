@@ -68,7 +68,7 @@ powershell -ExecutionPolicy Bypass -File mantenimiento.ps1 -Instalar -Destino D:
 |---|---|
 | **Base de la plataforma** (usuarios, reservas, historial, sesiones) | Una copia por día en `<destino>\base\`, hecha con la API de SQLite (es consistente aunque la plataforma esté en uso). Se guardan 30 días y nunca menos de las 7 últimas |
 | **Archivos de los alumnos** | Espejo en `<destino>\archivos\`: se agregan los nuevos y nunca se borra nada del respaldo |
-| **Configuración** (`.env`) | Copia en `<destino>\config\`. Sin estos archivos no se puede reinstalar (clave de Guacamole, contraseña de `lab-remoto`) |
+| **Configuración** (`.env`) | Copia en `<destino>\config\`. Sin estos archivos no se puede reinstalar (clave de Guacamole y la configuración de la plataforma) |
 | **Videos de Guacamole** | Se graba cada sesión: se borran los de más de 30 días (`-DiasVideos`) |
 | **CSV de telemetría** | Se borran los de más de 90 días (`-DiasGrabaciones`); los de cada turno ya están en "Mis archivos" |
 | **Logs** | Si pasan de 20 MB se rotan (`servicio.log` → `servicio.log.1`); reinicia el servicio un instante sin cortar a nadie |

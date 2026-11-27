@@ -1,7 +1,7 @@
 """Archivos de cada alumno.
 
-Todos los alumnos usan el mismo usuario de Windows (lab-remoto). Al terminar cada turno, lo que quedó en su
-carpeta Documentos se MUEVE a la carpeta del alumno en la plataforma (fuera del alcance de lab-remoto), así:
+Todos los alumnos usan el mismo usuario de Windows (UTNAdmin). Al terminar cada turno, lo que quedó en su
+carpeta Documentos se MUEVE a la carpeta del alumno en la plataforma (fuera del alcance del alumno), así:
 - el alumno los descarga desde "Mis archivos" cuando quiera, también desde su casa;
 - el siguiente alumno arranca con Documentos vacío y no ve nada del anterior.
 """

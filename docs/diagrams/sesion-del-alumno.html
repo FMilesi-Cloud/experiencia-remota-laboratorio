@@ -15,7 +15,7 @@
 <body>
   <h1>Una sesión de laboratorio, paso a paso</h1>
   <p>Desde que el alumno inicia sesión hasta que termina su turno y descarga sus archivos.</p>
-  <p class="fecha">Última actualización: 2026-11-19 · Experiencia remota de laboratorio</p>
+  <p class="fecha">Última actualización: 2026-11-27 · Experiencia remota de laboratorio</p>
 
   <pre class="mermaid">
 sequenceDiagram
@@ -35,7 +35,7 @@ sequenceDiagram
   G-->>P: authToken
   P-->>A: Dirección de Guacamole con el token
   A->>G: Ve la app dentro del portal
-  G->>W: RDP RemoteApp como lab-remoto
+  G->>W: RDP RemoteApp como UTNAdmin
   loop Cada 30 segundos
     A->>P: Latido (sigo conectado)
   end

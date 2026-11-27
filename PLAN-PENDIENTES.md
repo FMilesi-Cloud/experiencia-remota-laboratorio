@@ -1,19 +1,17 @@
 # Plan de pendientes (2026-11-27)
 
 En qué orden atacar lo que falta y cómo hacerlo con el menor esfuerzo. El criterio es **qué bloquea a qué**:
-primero lo que se puede probar ya en la PC de desarrollo, en paralelo pedir las decisiones del laboratorio
-(tardan y frenan el hardware), después la MiniPC, después el hardware y al final Internet.
+primero lo que se puede probar ya en la PC de desarrollo, después la MiniPC, después el hardware y al final Internet.
 
 | # | Fase | Pendiente | Depende de | Esfuerzo | Quién |
 |---|---|---|---|---|---|
 | 1 | A. Ya, en esta PC | Probar lo no probado (checklist abajo) | nada | 1-2 h | vos |
-| 2 | B. En paralelo | Pedir decisiones del laboratorio (sección 7 de la propuesta) | nada | un mail | vos → laboratorio |
-| 3 | C. MiniPC | Instalar todo + RemoteApp con SuperDrive G2 y WPS | 2 (licencias, acceso a la MiniPC) | una tarde | vos, con `INSTALACION-MINIPC.md` |
-| 4 | D. Hardware | Arduino real | 2 (sensores) | 1-2 h si el firmware alcanza | vos |
+| 3 | C. MiniPC | Instalar todo + RemoteApp con SuperDrive G2 y WPS | acceso a la MiniPC | una tarde | vos, con `INSTALACION-MINIPC.md` |
+| 4 | D. Hardware | Arduino real | sensores | 1-2 h si el firmware alcanza | vos |
 | 5 | D. Hardware | Cámara: ya está (Logitech C922 USB); software listo, enchufarla en la MiniPC | 3 | 15 min | vos |
 | 6 | E. Antes de Internet | Lista blanca de ejecutables (App Control): script listo, instalar en la MiniPC | 3 | 1 h + uso en auditoría | vos |
 | 7 | E. Antes de Internet | ~~Cámara pasando por la plataforma~~ ✅ hecho 2026-11-27 | — | — | — |
-| 8 | E. Internet | Cloudflare Tunnel + Access | 2 (Sistemas, dominio), 6, 7 | medio día | vos + Sistemas |
+| 8 | E. Internet | Cloudflare Tunnel + Access | Sistemas, dominio, 6 | medio día | vos + Sistemas |
 | 9 | F. Cuando haga falta | ~~Reserva de turnos por horario~~ ✅ hecho 2026-11-27 | — | — | — |
 | 10 | F. Etapa 3 | Valores calculados (potencia, comparación con datos de placa) | 4 (Arduino real) | código, ~medio día | Claude |
 | 11 | F. Etapa 3 | ~~Historial de sesiones por alumno~~ ✅ hecho 2026-11-27 | — | — | — |
@@ -60,10 +58,13 @@ En la PC de desarrollo la plataforma corre con tu usuario y no puede leer el per
 - [ ] Volver `PLAT_CARPETA_DOCUMENTOS` a como estaba.
 
 ### A3. Pantalla completa con una app abierta
+Probado el 2026-11-27 hasta donde se puede sin un navegador real: el botón llega con gesto del usuario y le pide
+pantalla completa al marco de la app; el panel del navegador de Claude no la concede. Falta en Chrome y en el celular.
 - [ ] Tomar el banco → abrir la app → botón de pantalla completa → la app ocupa toda la pantalla y se puede usar.
 - [ ] `Esc` sale y el layout queda como estaba. Probar también en el celular.
 
 ### A4. Inicio rápido en una PC "limpia"
+En esta PC no se puede (no hay Windows Sandbox y activarlo pide administrador): hacerlo en otra PC.
 Lo más rápido es **Windows Sandbox** (Windows Pro, viene incluido: *Activar o desactivar características de Windows*
 → *Espacio aislado de Windows*). Es un Windows nuevo que se borra al cerrarlo: sirve para probar la instalación de
 Python sin ensuciar nada. **Docker no corre adentro del Sandbox**, así que esa parte se prueba en otra PC real.
@@ -75,26 +76,16 @@ Python sin ensuciar nada. **Docker no corre adentro del Sandbox**, así que esa 
       `Get-NetFirewallRule -DisplayName "*lab*"`.
 - [ ] `DETENER.cmd` apaga todo.
 
-## Fase B: decisiones del laboratorio (mandarlas ya)
-
-Son las que frenan la fase D y la E. Conviene un solo mail con las 5 preguntas de la sección 7 de la propuesta,
-priorizando:
-1. **Licencias de SuperDrive G2 y WPS para uso remoto** (sin esto no hay fase C).
-2. **Sensores y presupuesto** (Arduino, cámara, conversor USB-RS485).
-3. **Parámetros del CFW500 a bloquear y responsable presencial** (sin esto no se abre a nadie de afuera).
-4. **Autorización para hablar con Sistemas y usar un dominio** (fase E).
-5. Autoría y difusión.
-
 ## Fase C: MiniPC
 
 Ya está todo escrito en [`INSTALACION-MINIPC.md`](INSTALACION-MINIPC.md), incluida la checklist final (paso 7).
 Lo único nuevo respecto de esta PC es publicar SuperDrive G2 y WPS, que el script ya soporta sin `.reg`:
 ```powershell
-powershell -ExecutionPolicy Bypass -File preparar-remoteapp.ps1 -Usuario lab-remoto `
+powershell -ExecutionPolicy Bypass -File preparar-remoteapp.ps1 -Usuario UTNAdmin -PermitirSinContrasena `
     -App "SuperDriveG2=C:\RUTA\REAL\SuperDriveG2.exe", "WPS=C:\RUTA\REAL\WPS.exe"
 ```
 Riesgos a mirar ese día:
-- Que SuperDrive G2 / WPS **vean el puerto COM** con el usuario estándar `lab-remoto` (probarlo antes de RemoteApp).
+- Que SuperDrive G2 / WPS **vean el puerto COM** con el usuario `UTNAdmin` (probarlo antes de RemoteApp).
 - Que abran bien como RemoteApp (algunas apps viejas abren ventanas raras). Plan B: escritorio completo + restricciones.
 - Guacamole con Docker Desktop (opción B) depende de que haya un administrador con sesión iniciada; verificar que no
   la cierre el `MaxDisconnectionTime`.

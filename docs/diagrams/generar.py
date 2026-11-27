@@ -23,8 +23,8 @@ DIAGRAMAS = [
     subgraph MiniPC["MiniPC · Windows 11 Pro"]
       PLAT["Plataforma web<br/>FastAPI :8100<br/>login · turno · tablero · archivos"]
       TEL["Telemetría<br/>FastAPI :8000 (solo local)"]
-      APPS["SuperDrive G2 / WPS<br/>RemoteApp · usuario lab-remoto"]
-      DOCS[("Documentos<br/>de lab-remoto")]
+      APPS["SuperDrive G2 / WPS<br/>RemoteApp · usuario UTNAdmin"]
+      DOCS[("Documentos<br/>de UTNAdmin")]
       ARCH[("archivos/alumno/turno/")]
     end
     GUAC["Guacamole<br/>Docker :8080"]
@@ -66,7 +66,7 @@ DIAGRAMAS = [
   G-->>P: authToken
   P-->>A: Dirección de Guacamole con el token
   A->>G: Ve la app dentro del portal
-  G->>W: RDP RemoteApp como lab-remoto
+  G->>W: RDP RemoteApp como UTNAdmin
   loop Cada 30 segundos
     A->>P: Latido (sigo conectado)
   end
@@ -132,7 +132,7 @@ DIAGRAMAS = [
      "Cómo llegan al alumno los archivos que guardó en la MiniPC, sin que el siguiente alumno los vea.",
      """flowchart TD
   A["El alumno guarda en Documentos<br/>Escritorio, Descargas, Imágenes: redirigidos a Documentos"] --> B["Termina el turno<br/>botón, inactividad o docente"]
-  B --> C["La plataforma mueve Documentos de lab-remoto<br/>a archivos/alumno/AAAA-MM-DD_HHMM/"]
+  B --> C["La plataforma mueve Documentos de UTNAdmin<br/>a archivos/alumno/AAAA-MM-DD_HHMM/"]
   B --> D["Corta su grabación de telemetría<br/>y la copia a .../telemetria/"]
   C --> E{"¿Algún archivo<br/>sigue abierto?"}
   E -- No --> F["Documentos queda vacío<br/>para el siguiente alumno"]
@@ -149,7 +149,7 @@ DIAGRAMAS = [
   L2["La plataforma arma la conexión<br/>el alumno no elige qué abrir ni ve contraseñas"]
   L3["RemoteApp<br/>solo la ventana de la app, sin escritorio"]
   L4["Usuario de Windows restringido<br/>sin consola, PowerShell, registro ni Explorador"]
-  L5["Usuario estándar<br/>sin permisos de administrador · carpeta del proyecto solo para admins"]
+  L5["Usuario de Windows UTNAdmin, sin contraseña<br/>si es administrador, esta capa no protege · carpeta del proyecto solo para admins"]
   L5b["Lista blanca de ejecutables · App Control<br/>solo arranca lo permitido · a instalar en la MiniPC"]
   L6["Red<br/>el puerto 3389 nunca se expone · solo Guacamole llega a la MiniPC"]
   L7["Físico<br/>parada de emergencia, límites del CFW500, tablero a cero al terminar el turno"]
@@ -166,7 +166,7 @@ DIAGRAMAS = [
     ALI["PCs de la facultad<br/>etapa 1"]
     subgraph MP["MiniPC · Windows 11 Pro"]
       SVC["Tareas al inicio de Windows<br/>Plataforma :8100 · Telemetría :8000"]
-      RDP["Escritorio Remoto :3389<br/>usuario lab-remoto"]
+      RDP["Escritorio Remoto :3389<br/>usuario UTNAdmin"]
     end
     GB["Guacamole :8080<br/>A: equipo Linux aparte<br/>B: Docker en la MiniPC"]
   end

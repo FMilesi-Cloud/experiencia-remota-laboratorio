@@ -3,7 +3,7 @@
 # Respaldo (en una carpeta aparte, solo para administradores):
 #   - la base de la plataforma (usuarios, reservas, historial), una copia por día;
 #   - los archivos de los alumnos ("Mis archivos"): se agregan los nuevos, nunca se borra nada;
-#   - los .env (sin ellos no se puede reinstalar: tienen la clave de Guacamole y la contraseña de lab-remoto).
+#   - los .env (sin ellos no se puede reinstalar: tienen la clave de Guacamole y la configuración).
 # Limpieza (para que el disco no se llene):
 #   - videos de las sesiones de Guacamole más viejos que -DiasVideos (cada sesión se graba);
 #   - CSV de telemetría más viejos que -DiasGrabaciones (los de cada turno ya están en "Mis archivos" del alumno);

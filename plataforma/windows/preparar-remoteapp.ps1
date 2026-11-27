@@ -8,16 +8,26 @@
 #
 # Correr como administrador:
 #   powershell -ExecutionPolicy Bypass -File preparar-remoteapp.ps1 -Usuario prueba-remota -Reg ..\..\prueba-word\word-remoteapp.reg
-#   powershell -ExecutionPolicy Bypass -File preparar-remoteapp.ps1 -Usuario lab-remoto `
+#   powershell -ExecutionPolicy Bypass -File preparar-remoteapp.ps1 -Usuario UTNAdmin -PermitirSinContrasena `
 #       -App "SuperDriveG2=C:\ruta\a\SuperDriveG2.exe", "WPS=C:\ruta\a\WPS.exe"
+#
+# -PermitirSinContrasena: Windows no deja entrar por Escritorio Remoto con una cuenta sin contraseña
+# (LimitBlankPasswordUse=1). Esto lo desactiva para TODA la PC: cualquier cuenta sin contraseña queda accesible
+# desde la red. Hace falta si el usuario remoto (UTNAdmin) no tiene contraseña.
 
 param(
     [Parameter(Mandatory)] [string] $Usuario,
     [string[]] $Reg,
     [string[]] $App,
-    [int] $CerrarDesconectadasTrasMin = 1
+    [int] $CerrarDesconectadasTrasMin = 1,
+    [switch] $PermitirSinContrasena
 )
 $ErrorActionPreference = "Stop"
+
+if ($PermitirSinContrasena) {
+    Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" LimitBlankPasswordUse 0 -Type DWord
+    Write-Warning "Escritorio Remoto acepta cuentas SIN contraseña en toda la PC (LimitBlankPasswordUse=0). Para volver: LimitBlankPasswordUse=1."
+}
 
 $lista = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Terminal Server\TSAppAllowList"
 New-Item "$lista\Applications" -Force | Out-Null
@@ -48,8 +58,9 @@ cmd /c "gpupdate /target:computer /force >nul 2>&1"
 Write-Host "Las sesiones desconectadas se cierran a los $CerrarDesconectadasTrasMin min."
 
 # query user: "usuario  [nombre-sesion]  ID  estado ..." (la columna nombre-sesion está vacía si está desconectada)
+# La sesión actual empieza con ">": no se cierra (si el usuario remoto es el mismo administrador que corre esto).
 foreach ($linea in (query user 2>$null)) {
-    if ($linea -match "^\s*>?$([regex]::Escape($Usuario))\s+(?:\S+\s+)?(\d+)\s") {
+    if ($linea -match "^\s*$([regex]::Escape($Usuario))\s+(?:\S+\s+)?(\d+)\s") {
         logoff $Matches[1]
         Write-Host "Sesión $($Matches[1]) de $Usuario cerrada."
     }

@@ -20,7 +20,11 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-$sid = (New-Object System.Security.Principal.NTAccount($Usuario)).Translate([System.Security.Principal.SecurityIdentifier]).Value
+if ($Usuario -eq $env:USERNAME) {
+    # Para editar su registro hay que cerrarle la sesión: sería cerrar la sesión desde la que corre esto.
+    throw "No se puede restringir la cuenta con la que estás ($Usuario). Correlo desde otra cuenta de administrador."
+}
+$sid =(New-Object System.Security.Principal.NTAccount($Usuario)).Translate([System.Security.Principal.SecurityIdentifier]).Value
 $perfil = Get-CimInstance Win32_UserProfile | Where-Object SID -eq $sid
 if (-not $perfil) { throw "El usuario $Usuario nunca inició sesión: entrá una vez con él y volvé a correr esto." }
 if ($perfil.Loaded) {
@@ -39,8 +43,8 @@ if ($perfil.Loaded) {
 
 $colmena = "HKU\restringir_$Usuario"
 # Por cmd: reg.exe escribe "operación completada" en stderr y PowerShell 5.1 puede tomarlo como error.
-cmd /c "reg load $colmena `"$(Join-Path $perfil.LocalPath 'NTUSER.DAT')`" >nul 2>&1"
-if ($LASTEXITCODE) { throw "No se pudo abrir el registro de $Usuario (¿sesión abierta?)." }
+$msgReg = cmd /c "reg load $colmena `"$(Join-Path $perfil.LocalPath 'NTUSER.DAT')`" 2>&1"
+if ($LASTEXITCODE) { throw "No se pudo abrir el registro de $Usuario (¿sesión abierta?). reg dice: $msgReg" }
 try {
     $raiz = "Registry::$colmena\Software"
     $explorer = "$raiz\Microsoft\Windows\CurrentVersion\Policies\Explorer"
