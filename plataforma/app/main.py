@@ -15,7 +15,7 @@ from typing import Literal
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -23,6 +23,8 @@ from starlette.background import BackgroundTask
 from websockets.asyncio.client import connect as ws_connect
 
 from .archivos import listar, recolectar, ruta_segura
+from .camara import TIPO as TIPO_MJPEG
+from .camara import CamaraUSB
 from .config import Settings
 from .datos import Datos
 from .guacamole import ErrorGuacamole, pedir_token
@@ -192,11 +194,15 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
             tarea.cancel()
             await telemetria.aclose()
             await camara.aclose()
+            if webcam:
+                await asyncio.to_thread(webcam.cerrar)
 
     app = FastAPI(lifespan=ciclo_de_vida, docs_url=None, redoc_url=None, openapi_url=None)
     telemetria = httpx.AsyncClient(base_url=s.telemetria_url_interna.rstrip("/") or "http://invalido", timeout=10)
     # El video llega sin pausa; si la cámara deja de mandar 30 s, se corta.
     camara = httpx.AsyncClient(timeout=httpx.Timeout(10, read=30))
+    webcam = (CamaraUSB(s.camara_usb, s.camara_ancho, s.camara_alto, s.camara_fps)
+              if s.camara_usb is not None else None)
 
     # La cámara pasa por /camara (mismo origen): el navegador nunca habla con ella.
     csp = (f"default-src 'self'; connect-src 'self'; frame-src 'self' {_origen(s.guacamole_url_publica)}; "
@@ -265,7 +271,7 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     def yo(request: Request):
         ses = sesion_actual(request)
         return {"usuario": ses.usuario, "rol": ses.rol, "apps": [a.nombre for a in s.apps],
-                "telemetria_url": "telemetria/" if s.telemetria_url_interna else "", "camara_url": "camara" if s.camara_url else "",
+                "telemetria_url": "telemetria/" if s.telemetria_url_interna else "", "camara_url": "camara" if s.camara_url or webcam else "",
                 "turno": info_turno(ses), "turno_expira_s": s.turno_expira_s}
 
     @app.post("/api/turno/tomar")
@@ -456,13 +462,16 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(404, "no existe")
         return {"ok": True}
 
-    # --- Cámara detrás del login ---
+    # --- Cámara ---
+    # Sin login, a pedido (2026-11-27): /camara la ve cualquiera que llegue a la plataforma. Desde Internet la cubre
+    # Cloudflare Access; en la red local, cualquiera que sepa la dirección. Para volver a exigirlo: sesion_actual(request).
     # ponytail: una conexión a la cámara por cada espectador. Las cámaras admiten pocas (4-10): si hay muchos
     # mirando a la vez, repartir un solo stream entre todos.
 
     @app.get("/camara")
-    async def ver_camara(request: Request):
-        sesion_actual(request)
+    async def ver_camara():
+        if webcam:  # webcam USB en esta PC: una sola captura para todos
+            return StreamingResponse(webcam.transmitir(), media_type=TIPO_MJPEG)
         if not s.camara_url:
             raise HTTPException(404, "cámara no configurada")
         try:
@@ -544,8 +553,8 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
             await arriba.close()
             try:
                 await websocket.close()
-            except RuntimeError:
-                pass  # ya estaba cerrado
+            except (RuntimeError, WebSocketDisconnect):
+                pass  # ya estaba cerrado (el navegador se fue): según la versión de Starlette es una u otra
 
     app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
     return app

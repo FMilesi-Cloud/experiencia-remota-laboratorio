@@ -250,8 +250,45 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   ~70 s. Bug encontrado al probar: `New-CIPolicy -Rules` no acepta un arreglo de arreglos (cada
   `New-CIPolicyRule` devuelve uno); se arma la lista con `+=`. **No probado:** instalarla con `CiTool` ni el bloqueo
   real (MiniPC). En esta PC el Python es por usuario (`AppData`): ahí la regla por carpeta no valdría; el script avisa.
+- **La cámara es una Logitech C922 (webcam USB, no IP).** No transmite por la red: la lee la plataforma en la PC donde
+  está enchufada (la MiniPC). `app/camara.py`: una sola captura con OpenCV (`opencv-python-headless`, DirectShow,
+  pidiéndole MJPEG a la cámara) compartida por todos los que miran, reencodada a JPEG y servida en el mismo `/camara`
+  detrás del login. La cámara se prende solo mientras alguien mira (sin espectadores se suelta y se apaga la luz).
+  Config: `PLAT_CAMARA_USB=0` (tiene prioridad sobre `PLAT_CAMARA_URL`), `PLAT_CAMARA_ANCHO/ALTO/FPS` (864x480 a 10 fps
+  por defecto, ~3,5 Mbit/s por espectador). Tests: 14 plataforma (webcam falsa: apagada sin espectadores, JPEG reales,
+  corta si la cámara deja de mandar).
+  **Probado con la C922 real** enchufada en esta PC (índice 1; el 0 es la cámara integrada de la notebook):
+  - Bug encontrado: con el orden MJPEG → resolución → FPS, la C922 quedaba en YUY2 a 5,5 fps en 1080p. El orden
+    correcto es resolución → MJPEG y no pedirle FPS (eso la vuelve a YUY2); el ritmo lo maneja la plataforma.
+  - 960x540 no es un modo nativo (entregaba 1024x576 a 17 fps): el valor por defecto pasó a 864x480.
+  - Medido en vivo por `/camara`: 10 cuadros/s, 46 KB por cuadro, 3,8 Mbit/s por espectador; el video se ve en el
+    portal; sin cookie da 401; la cámara se prende al abrir el portal y se apaga ~2 s después de salir.
+  - De paso, bug previo corregido: al cerrar la página, el proxy de la telemetría tiraba una traza
+    (`WebSocketDisconnect` al cerrar un WebSocket ya cerrado). Queda un `ConnectionResetError 10054` de asyncio al
+    cortar el video: ruido conocido de Python en Windows, sin efecto.
+  - Tests: 14 plataforma + 28 telemetría, todos pasan.
+  - **Decisión: `/camara` sin login** (pedido del usuario: igual hay que estar logueado para usar la plataforma).
+    Advertido el costo: en la red local cualquiera que sepa la dirección ve la cámara sin usuario; desde Internet la
+    cubre Cloudflare Access. Para volver atrás: `sesion_actual(request)` en `ver_camara`.
+  **No probado:** que el servicio como SYSTEM pueda abrir la webcam en la MiniPC (hay que permitir el acceso a la
+  cámara a aplicaciones de escritorio en la privacidad de Windows).
 - **Flujo de trabajo:** la MiniPC sigue solo a `main`; las iteraciones van en otra rama (`desarrollo`) y pasan a `main`
   cuando están probadas.
+- **Operación** (guía nueva [`OPERACION.md`](OPERACION.md)):
+  - **`DIAGNOSTICO.cmd`** (`inicio-rapido/diagnostico.ps1` + `diagnostico_plataforma.py`): revisa Windows, proyecto,
+    configuración (incluye clave de Guacamole igual en los dos `.env`), servicios (Arduino sin datos → lista puertos
+    COM), Guacamole con **prueba real del login único** (pide y revoca un token), Escritorio Remoto (usuario estándar,
+    perfil, apps publicadas y su ruta, sesión en la consola) y seguridad. Solo mira; guarda el informe en `logs\`.
+    Probado en esta PC: con servicios apagados detecta las 4 fallas; con todo arriba 21 OK / 0 fallas; simulando una
+    clave distinta detecta el 403. Bug al probar: el ayudante de Python no encontraba `app` (Python busca en la
+    carpeta del script, no en la de trabajo) → `sys.path`.
+  - **`plataforma/windows/mantenimiento.ps1`** (`-Instalar`: tarea diaria 3:30 como SYSTEM): copia diaria de la base con
+    la API de SQLite, espejo de los archivos de los alumnos (nunca borra), copia de los `.env`; borra videos de
+    Guacamole > 30 días (antes nada los borraba y el disco se iba a llenar), CSV > 90 días y copias de la base > 30 días
+    (quedan siempre 7); rota logs > 20 MB reiniciando el servicio. Carpeta de respaldos solo para administradores.
+    Probado con archivos de prueba fechados: borra solo lo viejo; la copia de la base pasa `integrity_check`.
+    **No probado:** como tarea programada (SYSTEM) en la MiniPC.
+  - `actualizar.ps1` ahora reinicia solo las tareas Plataforma y Telemetria (la de Mantenimiento vive en la misma carpeta).
 
 ## Pendientes generales
 
@@ -262,7 +299,7 @@ Orden y forma de encararlos: [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md).
 - [x] Probar `restringir-usuario.ps1` (cmd bloqueado desde el diálogo Abrir) y el cierre automático de sesiones.
 - [ ] Instalar la lista blanca de ejecutables en la MiniPC (`lista-blanca.ps1`: auditoría → aplicar) antes de abrir a Internet.
 - [ ] Definir sensores (laboratorio) y conectar el Arduino real.
-- [ ] Cámara IP (modelo a definir: MJPEG directo o conversor si es solo RTSP).
+- [ ] Cámara: enchufar la Logitech C922 en la MiniPC y probarla con la plataforma como servicio.
 - [x] Login en la telemetría (vía plataforma).
 - [ ] Etapa 2: Cloudflare Tunnel + Access, HTTPS.
 - [x] Reserva de turnos por horario.

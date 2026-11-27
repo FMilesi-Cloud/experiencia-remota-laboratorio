@@ -33,7 +33,10 @@ Tiempo estimado: una tarde. Lo probado en la PC de desarrollo está en `CONTEXTO
 4. Cerrar sesión, **entrar una vez como `lab-remoto`** (crea su perfil) y verificar que SuperDrive G2 y WPS
    abren y **se comunican con el variador** con ese usuario (el puerto COM del USB-RS485 tiene que ser accesible).
    Anotar dónde guardan/abren archivos de parámetros. Volver al administrador.
-5. Anotar la ruta de cada `.exe`: Inicio → buscar la app → clic derecho → *Abrir ubicación de archivo*
+5. **Cámara (Logitech C922):** enchufarla en la MiniPC, apuntando al banco. En Configuración → Privacidad y
+   seguridad → Cámara, dejar activado **Acceso a la cámara** y **Permitir que las aplicaciones de escritorio accedan a
+   la cámara** (la plataforma corre como servicio y la abre con OpenCV). Ningún otro programa tiene que tenerla abierta.
+6. Anotar la ruta de cada `.exe`: Inicio → buscar la app → clic derecho → *Abrir ubicación de archivo*
    (dos veces si es un acceso directo).
 
 ## 2. Publicar las apps y restringir el usuario
@@ -65,7 +68,8 @@ PLAT_RDP_HOST=<IP de la MiniPC>        # opción B: host.docker.internal
 PLAT_RDP_USUARIO=lab-remoto
 PLAT_RDP_PASSWORD=<contraseña de lab-remoto>
 PLAT_APPS=[{"nombre": "SuperDrive G2", "remote_app": "||SuperDriveG2"}, {"nombre": "WPS", "remote_app": "||WPS"}]
-PLAT_CAMARA_URL=                       # MJPEG de la cámara, ej. http://usuario:clave@<ip-camara>/video.mjpg
+PLAT_CAMARA_USB=0                      # la webcam USB (Logitech C922) enchufada en la MiniPC
+PLAT_CAMARA_URL=                       # solo si fuera una cámara IP: MJPEG, ej. http://usuario:clave@<ip>/video.mjpg
 PLAT_CARPETA_DOCUMENTOS=C:\Users\lab-remoto\Documents   # "Mis archivos"
 ```
 
@@ -134,7 +138,8 @@ Desde otra PC de la red, `http://<IP de la MiniPC>:8100`:
 - [ ] Login con `alumno1` → **Tomar el banco** → **SuperDrive G2**: se ve solo la app, sin escritorio.
 - [ ] SuperDrive G2 se comunica con el variador. Cerrarlo, abrir **WPS** y repetir (no pueden usar el puerto a la vez).
 - [ ] Desde la app: Archivo → Abrir → `C:\Windows\System32\cmd.exe` → tiene que estar **bloqueado**.
-- [ ] Se ve la cámara en el portal, y `http://<IP de la MiniPC>:8100/camara` sin iniciar sesión da error 401.
+- [ ] Se ve la cámara en el portal (la luz de la C922 se prende solo mientras alguien mira). **A verificar:** que el servicio
+      (cuenta SYSTEM) pueda abrir la webcam; si no, ver `plataforma\logs\servicio.log`.
 - [ ] Desde la app: intentar abrir `C:\lab-remoto\plataforma\.env` → **acceso denegado**.
 - [ ] Telemetría con el Arduino real; **Grabar** un CSV y descargarlo.
 - [ ] Con otro usuario en otro navegador: el banco figura ocupado; como `profe`: **Tomar el control** corta al alumno.

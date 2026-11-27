@@ -9,7 +9,7 @@ El alumno inicia sesión, toma el turno del banco y usa en la misma página:
 - **SuperDrive G2 / WPS**, los programas de WEG que corren en la MiniPC del laboratorio, a través de Guacamole;
 - el **tablero digital**, un gemelo del tablero físico con llaves, botones, potenciómetro y la pantalla del variador;
 - la **telemetría del motor** en vivo (velocidad, corriente, tensión), que se puede grabar a CSV;
-- la **cámara** del banco (lista en el software; falta comprarla);
+- la **cámara** del banco (webcam Logitech C922 enchufada en la MiniPC);
 - **Mis archivos**, donde descarga lo que guardó durante su turno.
 
 ![Portal del laboratorio remoto](docs/img/portal.png)
@@ -66,7 +66,7 @@ timeline
 | Reservas e historial de turnos | ✅ Funciona | Tests y navegador: el docente reserva franjas, el turno de otro se corta al empezar la reserva, el historial registra cada turno |
 | Reinicio del servidor | ✅ Sin cortes | Sesiones, turno y tablero quedan en la base: probado reiniciando con un alumno en turno |
 | Kit de instalación de la MiniPC | 🟡 Escrito | Guía y scripts listos; falta la prueba en seco del instalador de servicios |
-| Cámara IP | 🟡 Software listo | La plataforma la sirve en `/camara` detrás del login (probado con una cámara MJPEG simulada). Falta comprarla: tiene que dar MJPEG por HTTP |
+| Cámara (Logitech C922, USB) | 🟡 Software listo | La plataforma lee la webcam (OpenCV) y la sirve en `/camara` (sin login), una sola captura para todos; se prende solo si alguien mira. Probado con tests; falta probarla enchufada en la MiniPC |
 | Lista blanca de ejecutables (App Control) | 🟡 Script listo | `lista-blanca.ps1`: probado que arma la política en esta PC; falta instalarla en la MiniPC (auditoría y después aplicada) |
 | Acceso desde otras sedes (Cloudflare) | ⬜ Etapa 2 | Requiere dominio y coordinar con Sistemas de la facultad |
 
@@ -97,7 +97,7 @@ flowchart TB
     VAR["Variador<br/>WEG CFW500"]
     MOTOR(("Motor"))
     ARD["Arduino<br/>sensores"]
-    CAM["Cámara IP<br/>(a comprar)"]
+    CAM["Webcam USB<br/>Logitech C922"]
   end
   NAV -- "HTTP(S) · etapa 2: Cloudflare Tunnel" --> PLAT
   NAV -- "imagen de la app" --> GUAC
@@ -110,8 +110,8 @@ flowchart TB
   PLAT -- "proxy /telemetria" --> TEL
   APPS -- "guarda" --> DOCS
   DOCS -- "al terminar el turno" --> ARCH
-  CAM -. "MJPEG" .-> PLAT
-  PLAT -- "/camara (detrás del login)" --> NAV
+  CAM -. "USB" .-> PLAT
+  PLAT -- "/camara" --> NAV
 ```
 
 La idea central: **la MiniPC queda conectada físicamente al banco** y por Internet solo viaja la imagen. SuperDrive G2 y
@@ -499,8 +499,9 @@ flowchart LR
 - **El tablero digital no mueve el banco real.** Para eso hace falta hardware que genere 0-10 V en la entrada
   analógica del CFW500 y active sus entradas digitales, y una revisión de seguridad (parada de emergencia,
   enclavamientos, qué pasa si se corta la conexión).
-- **La cámara** tiene que dar MJPEG por HTTP: si solo da RTSP hace falta un conversor. La plataforma abre una
-  conexión a la cámara por cada persona mirando, y las cámaras admiten pocas (4 a 10).
+- **La cámara** es una webcam USB: tiene que estar enchufada en la PC donde corre la plataforma (la MiniPC). Cada
+  espectador recibe unos 3,5 Mbit/s con la configuración por defecto (864x480, 10 cuadros por segundo; 640x360 baja
+  a ~2,2 Mbit/s).
 - **Licencias:** falta confirmar que las de SuperDrive G2 y WPS permitan el uso remoto.
 
 ---

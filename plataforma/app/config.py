@@ -49,15 +49,28 @@ class Settings(BaseSettings):
     # solo tiene que escuchar en esta PC. Vacío = no se muestra.
     telemetria_url_interna: str = "http://127.0.0.1:8000"
     # Stream MJPEG (o foto JPEG) de la cámara IP, visto desde ESTE servidor. La plataforma lo sirve en /camara
-    # detrás del login: el navegador nunca habla con la cámara. Acepta usuario y contraseña en la URL
+    # (sin login): el navegador nunca habla con la cámara. Acepta usuario y contraseña en la URL
     # (http://usuario:clave@192.168.1.50/video.mjpg, autenticación básica). Vacío = no se muestra.
     camara_url: str = ""
+    # O una webcam USB enchufada en ESTA PC (ej. Logitech C922): 0 = la primera. Tiene prioridad sobre camara_url.
+    # Resolución y cuadros por segundo: cada espectador recibe ~ (KB por cuadro x fps). Usar un modo nativo de la
+    # cámara (C922: 640x360, 864x480, 1280x720, 1920x1080...; si no, entrega otro y más lento). Medido con la C922:
+    # 864x480 ~45 KB por cuadro -> ~3,5 Mbit/s a 10 fps; 640x360 ~28 KB -> ~2,2 Mbit/s; 1280x720 ~88 KB -> ~7 Mbit/s.
+    camara_usb: int | None = None
+    camara_ancho: int = 864
+    camara_alto: int = 480
+    camara_fps: int = Field(10, ge=1, le=30)
 
     # Archivos del alumno: al terminar el turno, lo que quedó en Documentos del usuario remoto se mueve a
     # carpeta_archivos/<alumno>/<fecha_hora del turno>/ y se descarga desde "Mis archivos".
     # Vacío = no se recolecta (ej. C:\Users\lab-remoto\Documents en la MiniPC).
     carpeta_documentos: Path | None = None
     carpeta_archivos: Path = Path("archivos")
+
+    @field_validator("camara_usb", mode="before")
+    @classmethod
+    def _usb(cls, v):
+        return None if v is None or str(v).strip() == "" else v  # PLAT_CAMARA_USB= vacío = sin webcam
 
     @field_validator("carpeta_documentos", mode="before")
     @classmethod

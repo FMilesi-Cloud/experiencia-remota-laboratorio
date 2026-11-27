@@ -10,7 +10,7 @@ primero lo que se puede probar ya en la PC de desarrollo, en paralelo pedir las 
 | 2 | B. En paralelo | Pedir decisiones del laboratorio (sección 7 de la propuesta) | nada | un mail | vos → laboratorio |
 | 3 | C. MiniPC | Instalar todo + RemoteApp con SuperDrive G2 y WPS | 2 (licencias, acceso a la MiniPC) | una tarde | vos, con `INSTALACION-MINIPC.md` |
 | 4 | D. Hardware | Arduino real | 2 (sensores) | 1-2 h si el firmware alcanza | vos |
-| 5 | D. Hardware | Cámara IP | 2 (presupuesto) | 30 min si da MJPEG | vos |
+| 5 | D. Hardware | Cámara: ya está (Logitech C922 USB); software listo, enchufarla en la MiniPC | 3 | 15 min | vos |
 | 6 | E. Antes de Internet | Lista blanca de ejecutables (App Control): script listo, instalar en la MiniPC | 3 | 1 h + uso en auditoría | vos |
 | 7 | E. Antes de Internet | ~~Cámara pasando por la plataforma~~ ✅ hecho 2026-11-27 | — | — | — |
 | 8 | E. Internet | Cloudflare Tunnel + Access | 2 (Sistemas, dominio), 6, 7 | medio día | vos + Sistemas |
@@ -106,13 +106,13 @@ Lo rápido: configurar AO1 = velocidad y AO2 = corriente en el variador, divisor
 del `.ino` (`RPM_A_10V`, `AMPERES_A_10V`), y en `lab-telemetria\.env` poner `LAB_FUENTE=serial` y el `COM`.
 Si se agregan sensores, solo cambia la línea `ENCABEZADO`: la app arma los gráficos sola.
 
-**Cámara IP.** Comprar una que entregue **MJPEG por HTTP** (no solo RTSP): así alcanza con
-`PLAT_CAMARA_URL=http://<ip-camara>/<ruta-mjpeg>` y no hay que programar nada. Si solo da RTSP hace falta un
-conversor (go2rtc), que es un servicio más.
+**Cámara: Logitech C922 (USB).** No es una cámara IP: la lee la plataforma en la PC donde está enchufada (la MiniPC),
+con `PLAT_CAMARA_USB=0` en `plataforma\.env`. Ver el paso 1.5 de `INSTALACION-MINIPC.md` (permiso de cámara para
+aplicaciones de escritorio).
 
 ## Fase E: antes de abrir a Internet
 
-**Cámara por la plataforma: hecho.** La plataforma la sirve en `/camara` detrás del login; el navegador nunca habla
+**Cámara por la plataforma: hecho.** La plataforma la sirve en `/camara` (sin login); el navegador nunca habla
 con la cámara, así que por el túnel de Cloudflare no hay que agregar nada.
 
 **Lista blanca de ejecutables.** AppLocker no se aplica oficialmente en Windows Pro; **App Control for Business sí**.

@@ -31,7 +31,7 @@ DIAGRAMAS = [
     VAR["Variador<br/>WEG CFW500"]
     MOTOR(("Motor"))
     ARD["Arduino<br/>sensores"]
-    CAM["Cámara IP<br/>(a comprar)"]
+    CAM["Webcam USB<br/>Logitech C922"]
   end
   NAV -- "HTTP(S) · etapa 2: Cloudflare Tunnel" --> PLAT
   NAV -- "imagen de la app" --> GUAC
@@ -44,8 +44,8 @@ DIAGRAMAS = [
   PLAT -- "proxy /telemetria" --> TEL
   APPS -- "guarda" --> DOCS
   DOCS -- "al terminar el turno" --> ARCH
-  CAM -. "MJPEG" .-> PLAT
-  PLAT -- "/camara (detrás del login)" --> NAV"""),
+  CAM -. "USB" .-> PLAT
+  PLAT -- "/camara" --> NAV"""),
 
     ("sesion-del-alumno", "Una sesión de laboratorio, paso a paso",
      "Desde que el alumno inicia sesión hasta que termina su turno y descarga sus archivos.",
