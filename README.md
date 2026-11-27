@@ -442,6 +442,41 @@ Los scripts que usa están en [`plataforma/windows/`](plataforma/windows/):
 | `restringir-usuario.ps1` | Bloquea consola, PowerShell, registro, Explorador, etc. para `lab-remoto` y redirige sus carpetas a Documentos |
 | `instalar-servicios.ps1` | Deja la plataforma y la telemetría arrancando solas con Windows y protege la carpeta del proyecto |
 
+### Actualizar una instalación
+
+Doble clic en **`ACTUALIZAR.cmd`**. Baja la última versión publicada en la rama **`main`** de GitHub y la instala sin
+tocar la configuración (`.env`), los usuarios (`plataforma.db`) ni los archivos de los alumnos. **Si la versión nueva no
+arranca, vuelve sola a la anterior.**
+
+```mermaid
+flowchart TB
+  A["ACTUALIZAR.cmd"] --> B{"¿Hay versión nueva<br/>en main?"}
+  B -- No --> Z["No hace nada"]
+  B -- Sí --> C["Muestra los cambios<br/>y anota la versión actual"]
+  C --> D["Detiene plataforma y telemetría"]
+  D --> E["Baja el código nuevo<br/>git, o ZIP de GitHub si no hay git"]
+  E --> F["Instala dependencias nuevas<br/>avisa de opciones nuevas en .env.example"]
+  F --> G["Arranca y verifica que responda"]
+  G -- Responde --> OK["Actualizado"]
+  G -- No responde --> R["Vuelve a la versión anterior<br/>y la arranca"]
+```
+
+- Funciona igual en la MiniPC (servicios del Programador de tareas; pide administrador) y en una PC de prueba
+  (`INICIAR.cmd`).
+- Si la carpeta es un clon de git, actualiza con `git`. Si se descargó como ZIP, baja el ZIP de GitHub y guarda un
+  respaldo del código en `<carpeta>-respaldo` para poder volver.
+- No actualiza si alguien modificó archivos del proyecto en esa PC, para no pisarlos: muestra cuáles son.
+
+**Cómo publicar cambios sin romper la MiniPC:** la MiniPC sigue solo a `main`. Las iteraciones se hacen en otra rama
+(por ejemplo `desarrollo`), se prueban en la PC de desarrollo (tests + `INICIAR.cmd`) y recién ahí se pasan a `main`.
+
+```mermaid
+flowchart LR
+  D["Rama desarrollo<br/>iteraciones en curso"] -- "probado:<br/>tests + INICIAR.cmd" --> M["Rama main<br/>versión estable"]
+  M -- "ACTUALIZAR.cmd" --> P["MiniPC del laboratorio"]
+  M -- "ACTUALIZAR.cmd" --> Q["PC del profesor"]
+```
+
 ---
 
 ## Limitaciones conocidas
@@ -496,6 +531,7 @@ El porqué de cada una, con fecha, está en la bitácora de [`CONTEXTO.md`](CONT
 | [`prueba-word/`](prueba-word/) | Prueba de concepto original (Guacamole + Word), con su guía |
 | [`docs/`](docs/) | Diagramas (`DIAGRAMAS.md` y `diagrams/*.html`) y capturas (`img/`) |
 | `INICIAR.cmd` / `DETENER.cmd` | Puesta en marcha y apagado con doble clic, para probarlo en cualquier PC |
+| `ACTUALIZAR.cmd` | Actualiza una instalación a la última versión de `main`, con vuelta atrás automática |
 | [`inicio-rapido/`](inicio-rapido/) | Los scripts de PowerShell que usan `INICIAR.cmd` y `DETENER.cmd` |
 | [`CONTEXTO.md`](CONTEXTO.md) | Bitácora del proyecto: decisiones, pruebas, problemas y pendientes |
 | [`INSTALACION-MINIPC.md`](INSTALACION-MINIPC.md) | Guía de instalación en el laboratorio |

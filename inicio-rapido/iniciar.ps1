@@ -298,3 +298,4 @@ if ($Pendientes.Count) {
 Write-Host ""
 Write-Host " Para apagar todo: doble clic en DETENER.cmd"
 Write-Host ""
+exit 0

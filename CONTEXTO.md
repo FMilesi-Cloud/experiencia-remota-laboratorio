@@ -224,6 +224,19 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   - Tests: 11 plataforma (nuevo `tests/test_turnos.py`: reinicio, historial, reservas). Probado en el navegador con
     una base aparte: reservar desde el formulario, aviso de superposición, vista del alumno y reinicio del servidor
     con un alumno en turno (sigue logueado y con el banco).
+- **Actualizar una instalación: `ACTUALIZAR.cmd`** (`inicio-rapido/actualizar.ps1`). Baja la última versión de `main`
+  (con git si la carpeta es un clon; si no, el ZIP de GitHub con respaldo del código en `<carpeta>-respaldo`), detiene,
+  instala dependencias, avisa de opciones nuevas en `.env.example`, arranca y verifica; **si la versión nueva no
+  responde, vuelve sola a la anterior**. No toca `.env`, `plataforma.db` ni archivos de alumnos; no actualiza si hay
+  archivos del proyecto modificados en esa PC. Modo servicio (MiniPC, pide admin y usa `safe.directory` porque la
+  carpeta queda a nombre de Administradores) o modo prueba (vuelve a correr `iniciar.ps1`). A `iniciar.ps1` se le agregó
+  `exit 0` explícito (si no, el código de salida podía ser el de un comando anterior).
+  Probado con un repo remoto de prueba: v1 → v2 OK con `.env` y base intactos; v3 rota → **bug**: dijo "ACTUALIZADO"
+  sin volver atrás (la salida de `docker compose` contaminaba el valor de retorno de la función: una lista es
+  "verdadera" en PowerShell); corregido con `Out-Host`; con el arreglo, v5 rota → volvió sola a v4 y quedó andando.
+  No probado todavía: el modo ZIP y el modo servicio (MiniPC).
+- **Flujo de trabajo:** la MiniPC sigue solo a `main`; las iteraciones van en otra rama (`desarrollo`) y pasan a `main`
+  cuando están probadas.
 
 ## Pendientes generales
 

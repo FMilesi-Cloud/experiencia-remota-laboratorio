@@ -146,7 +146,10 @@ Desde otra PC de la red, `http://<IP de la MiniPC>:8100`:
 
 ## Mantenimiento
 
-- **Actualizar el código:** PowerShell como admin → `instalar-servicios.ps1 -Quitar`, copiar los archivos nuevos
-  (sin pisar `.env` ni `plataforma.db`), `instalar-servicios.ps1` de nuevo.
+- **Actualizar:** doble clic en **`ACTUALIZAR.cmd`** (pide administrador). Baja la última versión de la rama `main`,
+  instala dependencias, reinicia los servicios y verifica que respondan; si la versión nueva no arranca, vuelve sola
+  a la anterior. No toca `.env`, `plataforma.db` ni los archivos de los alumnos.
+  Recomendado: instalar con git (`winget install Git.Git` y `git clone https://github.com/FMilesi-Cloud/experiencia-remota-laboratorio.git C:\lab-remoto`)
+  para que las actualizaciones sean con git. Si se instaló desde un ZIP, también funciona (baja el ZIP de GitHub).
 - **Desinstalar:** `instalar-servicios.ps1 -Quitar` y `restringir-usuario.ps1 -Usuario lab-remoto -Quitar`.
 - Las grabaciones de video de cada sesión quedan en `guacamole/grabaciones` del equipo de Guacamole.
