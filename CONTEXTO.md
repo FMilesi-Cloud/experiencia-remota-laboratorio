@@ -342,6 +342,20 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   detecta** (es sintaxis válida). Corregido y agregado `plataforma/tests/test_scripts_windows.py`: todos los `.ps1`
   con exactamente un BOM y los `.cmd` con CRLF (verificado que falla con el BOM duplicado). Reproducido: la versión
   vieja da el error del reporte, la corregida no. 16 tests plataforma.
+- **El Escritorio Remoto seguía entrando como `lab-remoto` en la MiniPC:** `INICIAR.cmd` forzaba
+  `PLAT_RDP_USUARIO=lab-remoto` al crear el `.env` (ignorando `UTNAdmin` de `.env.example`) y su pregunta de Escritorio
+  Remoto creaba `lab-remoto`. Ahora: si existe `UTNAdmin` en la PC se usa `UTNAdmin` sin contraseña (también pasa un
+  `.env` viejo con `lab-remoto` a `UTNAdmin`); si no existe -PC de prueba- sigue `lab-remoto`. `configurar-windows.ps1
+  -Usuario UTNAdmin` habilita Escritorio Remoto y acepta cuentas sin contraseña **sin crear el usuario ni tocar su
+  contraseña** (antes se la habría cambiado a cualquier usuario llamado así). `PUBLICAR-APPS-WEG.cmd` también pasa la
+  instalación a `UTNAdmin` si existe. Probado simulando: el `.env` de la MiniPC queda `UTNAdmin`, sin contraseña, con
+  SuperDrive G2 y WPS, y la plataforma lo lee así. **No probado** en la MiniPC real (requiere administrador y UTNAdmin).
+  **Riesgos de usar `UTNAdmin` (la cuenta con la que también se usa la MiniPC), para revisar en la prueba:**
+  (1) si `UTNAdmin` tiene una sesión abierta en la consola, la RemoteApp se engancha a ese escritorio y puede quedar en
+  negro (lo vimos con `prueba-remota` el 2026-11-06): nadie debería quedar logueado como `UTNAdmin` en la MiniPC;
+  (2) con Guacamole en Docker Desktop (opción B) corriendo en la sesión de `UTNAdmin`, al terminar un turno esa sesión
+  queda desconectada y Windows la cierra al minuto (`MaxDisconnectionTime`): se cae Docker y con él Guacamole.
+  Con un usuario dedicado (`lab-remoto`) ninguno de los dos pasa.
 
 ## Pendientes generales
 

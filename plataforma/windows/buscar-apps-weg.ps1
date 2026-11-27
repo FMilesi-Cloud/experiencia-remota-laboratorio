@@ -86,11 +86,20 @@ if (-not (Test-Path $envPlat)) { Write-Host "`nFalta $envPlat (instalar primero 
 $cfg = @{}
 foreach ($l in [IO.File]::ReadAllLines($envPlat)) { if ($l -match '^\s*([A-Z_]+)=(.*)$') { $cfg[$Matches[1]] = $Matches[2].Trim() } }
 $usuario = if ($cfg["PLAT_RDP_USUARIO"]) { $cfg["PLAT_RDP_USUARIO"] } else { "UTNAdmin" }
+# Decisión del proyecto: en la MiniPC las apps se abren con UTNAdmin (sin contraseña). Si la instalación quedó con
+# otro usuario (lab-remoto, de INICIAR.cmd), se pasa a UTNAdmin.
+$cambiarUsuario = $usuario -ne "UTNAdmin" -and (Get-LocalUser UTNAdmin -ErrorAction SilentlyContinue)
+if ($cambiarUsuario) { $cfg["PLAT_RDP_PASSWORD"] = "" }
 
 Write-Host ""
 if ($sd) { Write-Host "  SuperDrive G2: $($sd.Exe)" -ForegroundColor White }
 if ($wps) { Write-Host "  WPS:           $($wps.Exe)" -ForegroundColor White }
-Write-Host "  Usuario de Windows que las abre: $usuario$(if (-not $cfg['PLAT_RDP_PASSWORD']) { ' (sin contraseña)' })"
+if ($cambiarUsuario) {
+    Write-Host "  Usuario de Windows que las abre: UTNAdmin, sin contraseña (antes: $usuario)" -ForegroundColor Yellow
+    $usuario = "UTNAdmin"
+} else {
+    Write-Host "  Usuario de Windows que las abre: $usuario$(if (-not $cfg['PLAT_RDP_PASSWORD']) { ' (sin contraseña)' })"
+}
 $r = Read-Host "¿Publicar estas apps y mostrarlas en la plataforma? (s/n)"
 if ($r -notmatch '^\s*s') { Write-Host "No se cambió nada."; exit 0 }
 
@@ -109,6 +118,13 @@ $i = -1
 for ($j = 0; $j -lt $lineas.Count; $j++) { if ($lineas[$j] -match '^\s*PLAT_APPS=') { $i = $j } }
 $nueva = "PLAT_APPS=[$($lista -join ', ')]"
 if ($i -ge 0) { $lineas[$i] = $nueva } else { $lineas.Add($nueva) }
+if ($cambiarUsuario) {
+    for ($j = 0; $j -lt $lineas.Count; $j++) {
+        if ($lineas[$j] -match '^\s*PLAT_RDP_USUARIO=') { $lineas[$j] = "PLAT_RDP_USUARIO=UTNAdmin" }
+        if ($lineas[$j] -match '^\s*PLAT_RDP_PASSWORD=') { $lineas[$j] = "PLAT_RDP_PASSWORD=" }
+    }
+    Write-Host "plataforma\.env: PLAT_RDP_USUARIO=UTNAdmin (sin contraseña)" -ForegroundColor Green
+}
 [IO.File]::WriteAllText($envPlat, ($lineas -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding $false))
 Write-Host "plataforma\.env: $nueva" -ForegroundColor Green
 

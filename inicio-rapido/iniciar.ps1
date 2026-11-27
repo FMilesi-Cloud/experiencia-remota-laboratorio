@@ -151,13 +151,21 @@ $valores = [ordered]@{
     PLAT_TELEMETRIA_URL_INTERNA = "http://127.0.0.1:8000"
 }
 if (-not $actual["PLAT_GUACAMOLE_CLAVE"] -or $actual["PLAT_GUACAMOLE_CLAVE"].Length -ne 32) { $valores["PLAT_GUACAMOLE_CLAVE"] = Clave 16 }
+# Usuario de Windows con el que se abren las apps: UTNAdmin (decisión del proyecto, sin contraseña) si existe en
+# esta PC -la MiniPC-; si no -una PC de prueba cualquiera- el usuario de prueba lab-remoto.
+$usuarioRdp = if (Get-LocalUser UTNAdmin -ErrorAction SilentlyContinue) { "UTNAdmin" } else { "lab-remoto" }
 if ($nuevo) {
-    # Prueba: escritorio completo de un usuario de prueba (no hace falta publicar apps) y sin recolectar
-    # Documentos (en una PC común la plataforma no puede leer el perfil de otro usuario).
+    # Prueba: escritorio completo (no hace falta publicar apps) y sin recolectar Documentos (en una PC común la
+    # plataforma no puede leer el perfil de otro usuario). Las apps de WEG: PUBLICAR-APPS-WEG.cmd.
     $valores["PLAT_APPS"] = '[{"nombre": "Escritorio de prueba", "remote_app": ""}]'
-    $valores["PLAT_RDP_USUARIO"] = "lab-remoto"
+    $valores["PLAT_RDP_USUARIO"] = $usuarioRdp
     $valores["PLAT_RDP_PASSWORD"] = ""
     $valores["PLAT_CARPETA_DOCUMENTOS"] = ""
+} elseif ($usuarioRdp -eq "UTNAdmin" -and $actual["PLAT_RDP_USUARIO"] -ne "UTNAdmin") {
+    # Instalación hecha antes de usar UTNAdmin: se pasa a UTNAdmin (sin contraseña).
+    $valores["PLAT_RDP_USUARIO"] = "UTNAdmin"
+    $valores["PLAT_RDP_PASSWORD"] = ""
+    Info "Usuario de Windows para las apps: $($actual['PLAT_RDP_USUARIO']) -> UTNAdmin"
 }
 Poner-Env $envPlat $valores
 $actual = Leer-Env $envPlat
@@ -212,11 +220,19 @@ Paso "5/6 Configuración de Windows (opcional, pide permiso de administrador)"
 $edicion = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
 $esHome = $edicion -match "Core"
 $reglaFirewall = Get-NetFirewallRule -DisplayName "Laboratorio remoto (prueba)" -ErrorAction SilentlyContinue
-$rdpListo = (Leer-Env $envPlat)["PLAT_RDP_PASSWORD"]
+$envRdp = Leer-Env $envPlat
+$rdpActivo = (Get-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server').fDenyTSConnections -eq 0
+$sinContrasenaOk = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -ErrorAction SilentlyContinue).LimitBlankPasswordUse -eq 0
+$rdpListo = if ($envRdp["PLAT_RDP_USUARIO"] -eq "UTNAdmin") { $rdpActivo -and ($envRdp["PLAT_RDP_PASSWORD"] -or $sinContrasenaOk) }
+            else { [bool]$envRdp["PLAT_RDP_PASSWORD"] }
 $hacerFirewall = -not $reglaFirewall -and (Preguntar "¿Permitir entrar desde otras PCs de la red (abre los puertos 8100 y 8080 en el firewall, solo en redes privadas)?" $false)
 $hacerRdp = $false
 if ($esHome) {
     Pendiente "Windows $edicion (Home) no acepta Escritorio Remoto: se puede ver todo menos abrir apps. Para apps hace falta Windows Pro o la MiniPC del laboratorio."
+} elseif (-not $rdpListo -and $envRdp["PLAT_RDP_USUARIO"] -eq "UTNAdmin") {
+    Info "Las apps se abren con el usuario de Windows UTNAdmin (sin contraseña): hay que habilitar Escritorio Remoto"
+    Info "y que Windows acepte cuentas sin contraseña por Escritorio Remoto (vale para toda la PC). No se le cambia la contraseña."
+    $hacerRdp = Preguntar "¿Habilitar Escritorio Remoto para UTNAdmin?" $false
 } elseif (-not $rdpListo) {
     Info "Para abrir apps desde la plataforma hace falta Escritorio Remoto con un usuario de Windows aparte."
     Info "Se crearía el usuario estándar 'lab-remoto' (sin permisos de administrador) con una contraseña aleatoria."
@@ -227,7 +243,7 @@ if ($hacerFirewall -or $hacerRdp) {
     $argumentos = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $PSScriptRoot 'configurar-windows.ps1')`"",
                     "-EnvPlataforma", "`"$envPlat`"")
     if ($hacerFirewall) { $argumentos += "-Firewall" }
-    if ($hacerRdp) { $argumentos += "-EscritorioRemoto" }
+    if ($hacerRdp) { $argumentos += "-EscritorioRemoto", "-Usuario", $envRdp["PLAT_RDP_USUARIO"] }
     try {
         $p = Start-Process powershell -ArgumentList $argumentos -Verb RunAs -Wait -PassThru
         if ($p.ExitCode -eq 0) { Ok "Configuración de Windows aplicada" }
