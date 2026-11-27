@@ -1,13 +1,15 @@
 ﻿# Busca dónde están instalados SuperDrive G2 y WPS (WEG) y arma el comando de preparar-remoteapp.ps1.
-# Solo mira, no cambia nada. No hace falta administrador.
+# Sin -Publicar solo mira, no cambia nada y no hace falta administrador.
 #
 #   powershell -ExecutionPolicy Bypass -File buscar-apps-weg.ps1
 #   powershell -ExecutionPolicy Bypass -File buscar-apps-weg.ps1 -Patron "WEG|SuperDrive|WPS|CFW"   # otro filtro
+#   powershell -ExecutionPolicy Bypass -File buscar-apps-weg.ps1 -Publicar    # (administrador) las publica y la
+#       plataforma las muestra en vez del "Escritorio de prueba". Es lo que hace PUBLICAR-APPS-WEG.cmd.
 #
 # Busca en tres lugares: los accesos directos del menú Inicio y del Escritorio (de todos los usuarios), los
 # programas instalados (Panel de control) y las carpetas de Archivos de programa cuyo nombre coincide.
 
-param([string] $Patron = "WEG|SuperDrive|WPS")
+param([string] $Patron = "WEG|SuperDrive|WPS", [switch] $Publicar)
 $ErrorActionPreference = "SilentlyContinue"
 $encontrados = New-Object System.Collections.Generic.List[object]
 function Agregar($exe, $origen) {
@@ -20,7 +22,10 @@ function Agregar($exe, $origen) {
 $shell = New-Object -ComObject WScript.Shell
 $carpetas = "$env:ProgramData\Microsoft\Windows\Start Menu", "$env:PUBLIC\Desktop",
             "$env:SystemDrive\Users\*\AppData\Roaming\Microsoft\Windows\Start Menu", "$env:SystemDrive\Users\*\Desktop"
-foreach ($lnk in Get-ChildItem $carpetas -Recurse -Filter *.lnk) {
+# Primero se resuelven los comodines (Users\*) y después se busca en cada carpeta: con el comodín y -Recurse
+# juntos, una sola carpeta sin permiso corta toda la búsqueda ("Acceso denegado") y no aparece nada.
+$lnks = Get-Item $carpetas | ForEach-Object { Get-ChildItem $_.FullName -Recurse -Filter *.lnk }
+foreach ($lnk in $lnks) {
     if ($lnk.FullName -match $Patron) { Agregar $shell.CreateShortcut($lnk.FullName).TargetPath "acceso directo: $($lnk.Name)" }
 }
 
@@ -65,3 +70,55 @@ if ($apps) {
 }
 if (-not $sd) { Write-Host "No identifiqué el .exe de SuperDrive G2: elegirlo de la lista." -ForegroundColor Yellow }
 if (-not $wps) { Write-Host "No identifiqué el .exe de WPS: elegirlo de la lista." -ForegroundColor Yellow }
+if (-not $Publicar) { return }
+
+# ------------------------------------------------------------------ -Publicar
+# 1) RemoteApp en Windows (preparar-remoteapp.ps1), 2) PLAT_APPS en plataforma\.env, 3) reiniciar la plataforma.
+$ErrorActionPreference = "Continue"
+$esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $esAdmin) { Write-Host "`nPara publicar hace falta administrador (usar PUBLICAR-APPS-WEG.cmd)." -ForegroundColor Red; exit 1 }
+if (-not $apps) { Write-Host "`nNo hay nada para publicar." -ForegroundColor Red; exit 1 }
+
+$Plat = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$envPlat = Join-Path $Plat ".env"
+if (-not (Test-Path $envPlat)) { Write-Host "`nFalta $envPlat (instalar primero con INICIAR.cmd o la guía de la MiniPC)." -ForegroundColor Red; exit 1 }
+$cfg = @{}
+foreach ($l in [IO.File]::ReadAllLines($envPlat)) { if ($l -match '^\s*([A-Z_]+)=(.*)$') { $cfg[$Matches[1]] = $Matches[2].Trim() } }
+$usuario = if ($cfg["PLAT_RDP_USUARIO"]) { $cfg["PLAT_RDP_USUARIO"] } else { "UTNAdmin" }
+
+Write-Host ""
+if ($sd) { Write-Host "  SuperDrive G2: $($sd.Exe)" -ForegroundColor White }
+if ($wps) { Write-Host "  WPS:           $($wps.Exe)" -ForegroundColor White }
+Write-Host "  Usuario de Windows que las abre: $usuario$(if (-not $cfg['PLAT_RDP_PASSWORD']) { ' (sin contraseña)' })"
+$r = Read-Host "¿Publicar estas apps y mostrarlas en la plataforma? (s/n)"
+if ($r -notmatch '^\s*s') { Write-Host "No se cambió nada."; exit 0 }
+
+# 1) Publicar como RemoteApp. Sin contraseña cargada, Escritorio Remoto tiene que aceptar cuentas sin contraseña.
+$parametros = @{ Usuario = $usuario; App = @($apps | ForEach-Object { $_.Trim('"') }) }
+if (-not $cfg["PLAT_RDP_PASSWORD"]) { $parametros.PermitirSinContrasena = $true }
+try { & (Join-Path $PSScriptRoot "preparar-remoteapp.ps1") @parametros }
+catch { Write-Host "`nNo se pudieron publicar: $_" -ForegroundColor Red; exit 1 }
+
+# 2) La plataforma muestra estas apps (cambia solo la línea PLAT_APPS; el .env queda sin BOM).
+$lista = @()
+if ($sd) { $lista += '{"nombre": "SuperDrive G2", "remote_app": "||SuperDriveG2"}' }
+if ($wps) { $lista += '{"nombre": "WPS", "remote_app": "||WPS"}' }
+$lineas = [System.Collections.Generic.List[string]][IO.File]::ReadAllLines($envPlat)
+$i = -1
+for ($j = 0; $j -lt $lineas.Count; $j++) { if ($lineas[$j] -match '^\s*PLAT_APPS=') { $i = $j } }
+$nueva = "PLAT_APPS=[$($lista -join ', ')]"
+if ($i -ge 0) { $lineas[$i] = $nueva } else { $lineas.Add($nueva) }
+[IO.File]::WriteAllText($envPlat, ($lineas -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding $false))
+Write-Host "plataforma\.env: $nueva" -ForegroundColor Green
+
+# 3) Reiniciar la plataforma para que lea el .env.
+$tarea = Get-ScheduledTask -TaskPath "\Laboratorio remoto\" -TaskName Plataforma -ErrorAction SilentlyContinue
+if ($tarea) {
+    Stop-ScheduledTask -InputObject $tarea; Start-Sleep 2; Start-ScheduledTask -InputObject $tarea
+    Write-Host "Plataforma reiniciada. Listo: al tomar el banco aparecen las apps de WEG." -ForegroundColor Green
+} else {
+    Get-NetTCPConnection -State Listen -LocalPort 8100 -ErrorAction SilentlyContinue |
+        ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+    Write-Host "Listo. Volvé a abrir INICIAR.cmd para que la plataforma arranque con las apps de WEG." -ForegroundColor Green
+}

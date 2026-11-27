@@ -237,8 +237,16 @@ if ($hacerFirewall -or $hacerRdp) {
 if (-not $hacerFirewall -and -not (Get-NetFirewallRule -DisplayName "Laboratorio remoto (prueba)" -ErrorAction SilentlyContinue)) {
     Pendiente "Firewall sin configurar: desde otras PCs no se va a poder entrar. Volvé a abrir INICIAR.cmd y respondé 's' a la pregunta del firewall."
 }
-if (-not $esHome -and -not (Leer-Env $envPlat)["PLAT_RDP_PASSWORD"]) {
+# Sin contraseña solo funciona si Windows acepta cuentas sin contraseña por Escritorio Remoto (caso UTNAdmin).
+$sinContrasenaPermitida = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -ErrorAction SilentlyContinue).LimitBlankPasswordUse -eq 0
+if (-not $esHome -and -not (Leer-Env $envPlat)["PLAT_RDP_PASSWORD"] -and -not $sinContrasenaPermitida) {
     Pendiente "Escritorio Remoto sin configurar: las apps no se van a poder abrir. Volvé a abrir INICIAR.cmd y respondé 's' a esa pregunta (o completá PLAT_RDP_USUARIO y PLAT_RDP_PASSWORD en plataforma\.env)."
+}
+# Si en esta PC están las apps de WEG y la plataforma sigue con el escritorio de prueba, avisar cómo cambiarlo.
+$hayWeg = Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu", "$env:PUBLIC\Desktop" -Recurse -Filter *.lnk -ErrorAction SilentlyContinue |
+    Where-Object Name -match "SuperDrive|WPS"
+if ($hayWeg -and (Leer-Env $envPlat)["PLAT_APPS"] -match "Escritorio de prueba") {
+    Pendiente "En esta PC están las apps de WEG pero la plataforma muestra el 'Escritorio de prueba': doble clic en PUBLICAR-APPS-WEG.cmd para publicarlas y mostrarlas."
 }
 
 # ---------------------------------------------------------------- 6. Arranque

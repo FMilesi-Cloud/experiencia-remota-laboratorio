@@ -324,6 +324,18 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
     Probado con archivos de prueba fechados: borra solo lo viejo; la copia de la base pasa `integrity_check`.
     **No probado:** como tarea programada (SYSTEM) en la MiniPC.
   - `actualizar.ps1` ahora reinicia solo las tareas Plataforma y Telemetria (la de Mantenimiento vive en la misma carpeta).
+- **Apps de WEG en el portal en vez del "Escritorio de prueba":** en la MiniPC el portal mostraba el escritorio de prueba
+  porque `INICIAR.cmd` lo pone en `PLAT_APPS` al crear el `.env`. Nuevo **`PUBLICAR-APPS-WEG.cmd`** →
+  `buscar-apps-weg.ps1 -Publicar`: busca SuperDrive G2 y WPS, pide confirmación, las publica como RemoteApp para
+  `PLAT_RDP_USUARIO` (con `-PermitirSinContrasena` si `PLAT_RDP_PASSWORD` está vacía, el caso UTNAdmin), cambia solo la
+  línea `PLAT_APPS` y reinicia la tarea Plataforma. `INICIAR.cmd` ahora avisa si encuentra apps de WEG y la plataforma
+  sigue con el escritorio de prueba, y ya no marca "Escritorio Remoto sin configurar" cuando la contraseña está vacía a
+  propósito (`LimitBlankPasswordUse=0`).
+  **Bug encontrado en el buscador:** no encontraba accesos directos del menú Inicio de cada usuario: con el comodín
+  `Users\*` y `-Recurse` juntos, una carpeta sin permiso corta toda la búsqueda ("Acceso denegado"). Se resuelve el
+  comodín primero. Probado con accesos directos falsos "SuperDrive G2" y "WPS": los encuentra, `-Publicar` sin admin se
+  frena sin cambiar nada, y el cambio del `.env` deja la plataforma leyendo las dos apps (sin BOM, resto intacto).
+  **No probado:** la publicación real como administrador en la MiniPC.
 
 ## Pendientes generales
 

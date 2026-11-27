@@ -49,12 +49,19 @@ Tiempo estimado: una tarde. Lo probado en la PC de desarrollo está en `CONTEXTO
 
 ## 2. Publicar las apps y restringir el usuario
 
-PowerShell como administrador, en `C:\lab-remoto\plataforma\windows`:
+**Lo más simple: doble clic en `PUBLICAR-APPS-WEG.cmd`** (en la carpeta del proyecto; pide administrador). Busca
+SuperDrive G2 y WPS, muestra lo que encontró y pide confirmación, las publica como RemoteApp para el usuario de
+`PLAT_RDP_USUARIO`, cambia `PLAT_APPS` en `plataforma\.env` (así el portal deja de mostrar el "Escritorio de prueba")
+y reinicia la plataforma. Se puede repetir sin problema (por ejemplo, después de reinstalar una app).
+
+A mano, si el buscador no las encuentra, PowerShell como administrador en `C:\lab-remoto\plataforma\windows`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File preparar-remoteapp.ps1 -Usuario UTNAdmin -PermitirSinContrasena `
     -App "SuperDriveG2=C:\RUTA\REAL\SuperDriveG2.exe", "WPS=C:\RUTA\REAL\WPS.exe"
 ```
+y en `plataforma\.env`:
+`PLAT_APPS=[{"nombre": "SuperDrive G2", "remote_app": "||SuperDriveG2"}, {"nombre": "WPS", "remote_app": "||WPS"}]`.
 
 Qué hace cada uno: `plataforma/windows/RESTRICCIONES.md`.
 

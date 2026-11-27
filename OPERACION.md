@@ -6,6 +6,7 @@ La instalación está en [`INSTALACION-MINIPC.md`](INSTALACION-MINIPC.md).
 | Para... | Hacer | Frecuencia |
 |---|---|---|
 | Ver si todo anda y qué falta | Doble clic en **`DIAGNOSTICO.cmd`** | Después de instalar, de actualizar o cuando algo falla |
+| Mostrar SuperDrive G2 y WPS en el portal (en vez del "Escritorio de prueba") | Doble clic en **`PUBLICAR-APPS-WEG.cmd`** | Una vez, o después de reinstalar una app de WEG |
 | Instalar la última versión | Doble clic en **`ACTUALIZAR.cmd`** | Cuando se publica algo nuevo en `main` |
 | Respaldo y limpieza | Solo, todos los días a las 3:30 (`mantenimiento.ps1 -Instalar`) | Automático |
 | Recuperar después de un problema | [Restaurar](#restaurar) | Ojalá nunca |
