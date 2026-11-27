@@ -277,6 +277,9 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
 - **Corte por inactividad: de 90 s a 5 min** (`PLAT_TURNO_EXPIRA_S=300` por defecto), a pedido. Es el tiempo sin
   señales del navegador (pestaña cerrada o conexión cortada), no sin uso. El latido sigue cada 30 s. Costo: si se corta
   la conexión con el motor andando, el tablero vuelve a cero recién a los 5 min (antes 90 s).
+- **README: estado del proyecto actualizado** (aviso de estado, línea de tiempo, tabla y limitaciones): cámara C922
+  probada, operación de la MiniPC (actualizar, diagnosticar, respaldar), lista blanca en la Etapa 2, turno de 5 min,
+  `/camara` sin login, 14 + 28 tests. Diagrama `estado-del-proyecto` regenerado y verificado que Mermaid lo dibuja.
 - **Operación** (guía nueva [`OPERACION.md`](OPERACION.md)):
   - **`DIAGNOSTICO.cmd`** (`inicio-rapido/diagnostico.ps1` + `diagnostico_plataforma.py`): revisa Windows, proyecto,
     configuración (incluye clave de Guacamole igual en los dos `.env`), servicios (Arduino sin datos → lista puertos

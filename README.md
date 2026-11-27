@@ -17,9 +17,11 @@ El alumno inicia sesión, toma el turno del banco y usa en la misma página:
 > **¿Querés probarlo ya?** Descargá el proyecto y hacé doble clic en **`INICIAR.cmd`**: instala lo que falte, lo
 > levanta y te muestra cómo entrar. Ver [Probarlo en una PC](#probarlo-en-una-pc).
 
-> **Estado (noviembre 2026): Etapa 1, red local.** El software de la etapa está hecho y probado de punta a punta en una
-> PC de desarrollo, con el motor simulado y Word en lugar de SuperDrive G2 / WPS. **Falta instalarlo en la MiniPC del
-> laboratorio** y conectar el hardware real (Arduino con sensores, cámara). Detalle en [Estado actual](#estado-actual).
+> **Estado (27 de noviembre de 2026): Etapa 1, red local.** El software de la etapa está hecho y probado de punta a
+> punta en una PC de desarrollo, con el motor simulado, Word en lugar de SuperDrive G2 / WPS y la cámara real
+> (Logitech C922). También están las reservas de turnos, el historial y las herramientas para operar la MiniPC
+> (actualizar, diagnosticar, respaldar). **Falta instalarlo en la MiniPC del laboratorio** y conectar el Arduino con
+> sus sensores. Detalle en [Estado actual](#estado-actual).
 
 ---
 
@@ -46,16 +48,16 @@ timeline
   section Etapa 0
     Definiciones del laboratorio : ⬜ Fenómenos a mostrar y sensores : ⬜ Parámetros del CFW500 a bloquear : ⬜ Turnos y responsable presencial
   section Etapa 1
-    Red local : ✅ Plataforma web con login y turno : ✅ Login único con Guacamole : ✅ RemoteApp y restricciones, probado con Word : ✅ Telemetría con simulador : ✅ Tablero digital simulado : ✅ Mis archivos : 🟡 Kit de instalación de la MiniPC : ⬜ Instalar en la MiniPC con SuperDrive G2 y WPS : ⬜ Arduino real y sensores
+    Red local : ✅ Plataforma web con login y turno : ✅ Login único con Guacamole : ✅ RemoteApp y restricciones, probado con Word : ✅ Telemetría con simulador : ✅ Tablero digital simulado : ✅ Mis archivos : ✅ Cámara Logitech C922 : 🟡 Kit de instalación y operación de la MiniPC : ⬜ Instalar en la MiniPC con SuperDrive G2 y WPS : ⬜ Arduino real y sensores
   section Etapa 2
-    Otras sedes : ⬜ Cloudflare Tunnel y Access : ⬜ Cámara IP : ⬜ Prueba piloto con alumnos
+    Otras sedes : 🟡 Lista blanca de ejecutables : ⬜ Cloudflare Tunnel y Access : ⬜ Prueba piloto con alumnos
   section Etapa 3
     Mejoras : ✅ Reserva de turnos : ✅ Historial de turnos : ⬜ Tablero conectado al hardware real : ⬜ Valores calculados
 ```
 
 | Componente | Estado | Cómo se probó |
 |---|---|---|
-| Plataforma web (login, turno de a uno, portal) | ✅ Funciona | Tests automáticos y navegador; desde otra PC y desde un celular por la red local |
+| Plataforma web (login, turno de a uno, portal) | ✅ Funciona | Tests automáticos y navegador; desde otra PC y desde un celular por la red local. El turno se libera a los 5 min sin señales del navegador |
 | Login único con Guacamole | ✅ Funciona | Contra Guacamole real en Docker: token, apertura sin segundo login y revocación |
 | Apps remotas por RemoteApp | ✅ Funciona con Word | Desde el celular se abre solo Word, sin escritorio. **Falta con SuperDrive G2 / WPS en la MiniPC** |
 | Restricciones del usuario de Windows | ✅ Funciona | Desde el diálogo "Abrir" de Word, `cmd.exe` queda bloqueado; la sesión se cierra sola al minuto |
@@ -66,11 +68,12 @@ timeline
 | Reservas e historial de turnos | ✅ Funciona | Tests y navegador: el docente reserva franjas, el turno de otro se corta al empezar la reserva, el historial registra cada turno |
 | Reinicio del servidor | ✅ Sin cortes | Sesiones, turno y tablero quedan en la base: probado reiniciando con un alumno en turno |
 | Kit de instalación de la MiniPC | 🟡 Escrito | Guía y scripts listos; falta la prueba en seco del instalador de servicios |
-| Cámara (Logitech C922, USB) | 🟡 Software listo | La plataforma lee la webcam (OpenCV) y la sirve en `/camara` (sin login), una sola captura para todos; se prende solo si alguien mira. Probado con tests; falta probarla enchufada en la MiniPC |
+| Operación: actualizar, diagnosticar, respaldar | 🟡 Probado en desarrollo | `ACTUALIZAR.cmd` (vuelve sola a la versión anterior si la nueva falla), `DIAGNOSTICO.cmd` y respaldo y limpieza diarios: probados en la PC de desarrollo. Falta el modo servicio en la MiniPC. Ver [`OPERACION.md`](OPERACION.md) |
+| Cámara (Logitech C922, USB) | ✅ Funciona | Probada con la C922 real en la PC de desarrollo: 10 cuadros/s a 864x480, ~3,8 Mbit/s por espectador, una sola captura para todos y se apaga sola cuando nadie mira. Falta probarla en la MiniPC, con la plataforma como servicio |
 | Lista blanca de ejecutables (App Control) | 🟡 Script listo | `lista-blanca.ps1`: probado que arma la política en esta PC; falta instalarla en la MiniPC (auditoría y después aplicada) |
 | Acceso desde otras sedes (Cloudflare) | ⬜ Etapa 2 | Requiere dominio y coordinar con Sistemas de la facultad |
 
-Tests automáticos: **12 de la plataforma** y **28 de la telemetría**, todos pasan.
+Tests automáticos: **14 de la plataforma** y **28 de la telemetría**, todos pasan.
 
 La bitácora completa, con cada decisión y cada problema encontrado, está en [`CONTEXTO.md`](CONTEXTO.md).
 
@@ -500,8 +503,11 @@ flowchart LR
   analógica del CFW500 y active sus entradas digitales, y una revisión de seguridad (parada de emergencia,
   enclavamientos, qué pasa si se corta la conexión).
 - **La cámara** es una webcam USB: tiene que estar enchufada en la PC donde corre la plataforma (la MiniPC). Cada
-  espectador recibe unos 3,5 Mbit/s con la configuración por defecto (864x480, 10 cuadros por segundo; 640x360 baja
-  a ~2,2 Mbit/s).
+  espectador recibe unos 3,8 Mbit/s con la configuración por defecto (864x480, 10 cuadros por segundo; 640x360 baja
+  a ~2,2 Mbit/s). **`/camara` no pide login:** en la red de la facultad la ve cualquiera que sepa la dirección; desde
+  Internet la cubre Cloudflare Access.
+- **Si se corta la conexión del alumno, el turno se libera a los 5 minutos.** Recién ahí el tablero vuelve a cero y
+  el banco queda libre para otro.
 - **Licencias:** falta confirmar que las de SuperDrive G2 y WPS permitan el uso remoto.
 
 ---
