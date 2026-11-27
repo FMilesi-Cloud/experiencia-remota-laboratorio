@@ -28,7 +28,8 @@ function Info($t) { Write-Host "       $t" }
 function Aviso($t) { Write-Host "   !!  $t" -ForegroundColor Yellow }
 function Fallar($t) { Write-Host ""; Write-Host "   ERROR: $t" -ForegroundColor Red; exit 1 }
 
-$tareas = @(Get-ScheduledTask -TaskPath $CarpetaTareas -ErrorAction SilentlyContinue)
+# Solo los servicios: en la misma carpeta vive la tarea de Mantenimiento, que no hay que arrancar al actualizar.
+$tareas = @(Get-ScheduledTask -TaskPath $CarpetaTareas -ErrorAction SilentlyContinue | Where-Object TaskName -in "Plataforma", "Telemetria")
 $modo = if ($tareas.Count) { "servicio" } else { "prueba" }
 $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
