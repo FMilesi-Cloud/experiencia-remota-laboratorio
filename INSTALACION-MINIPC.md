@@ -39,8 +39,13 @@ Tiempo estimado: una tarde. Lo probado en la PC de desarrollo está en `CONTEXTO
 5. **Cámara (Logitech C922):** enchufarla en la MiniPC, apuntando al banco. En Configuración → Privacidad y
    seguridad → Cámara, dejar activado **Acceso a la cámara** y **Permitir que las aplicaciones de escritorio accedan a
    la cámara** (la plataforma corre como servicio y la abre con OpenCV). Ningún otro programa tiene que tenerla abierta.
-6. Anotar la ruta de cada `.exe`: Inicio → buscar la app → clic derecho → *Abrir ubicación de archivo*
-   (dos veces si es un acceso directo).
+6. Encontrar la ruta de cada `.exe` (no hace falta administrador):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\lab-remoto\plataforma\windows\buscar-apps-weg.ps1
+   ```
+   Busca en los accesos directos, los programas instalados y Archivos de programa, y arma el comando de
+   `preparar-remoteapp.ps1` del paso 2 (revisar que las rutas sean las correctas). Si no encuentra nada: Inicio →
+   buscar la app → clic derecho → *Abrir ubicación de archivo* (dos veces si es un acceso directo).
 
 ## 2. Publicar las apps y restringir el usuario
 

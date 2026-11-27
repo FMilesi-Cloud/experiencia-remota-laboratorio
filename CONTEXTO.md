@@ -286,6 +286,10 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
 - **README: estado del proyecto actualizado** (aviso de estado, línea de tiempo, tabla y limitaciones): cámara C922
   probada, operación de la MiniPC (actualizar, diagnosticar, respaldar), lista blanca en la Etapa 2, turno de 5 min,
   `/camara` sin login, 14 + 28 tests. Diagrama `estado-del-proyecto` regenerado y verificado que Mermaid lo dibuja.
+- **`plataforma/windows/buscar-apps-weg.ps1`**: encuentra los `.exe` de SuperDrive G2 y WPS (accesos directos de
+  todos los usuarios, programas instalados y Archivos de programa) y arma el comando de `preparar-remoteapp.ps1`.
+  Solo mira. Probado en esta PC con `-Patron "Word|Office"` (no hay programas de WEG): encuentra `WINWORD.EXE`.
+  Los accesos directos de Office no se pueden seguir (son "anunciados"); los de WEG deberían ser comunes.
 - **Pendientes:** se sacaron las decisiones del laboratorio de la lista (pedido del usuario).
 - **Usuario remoto `UTNAdmin` sin contraseña** (ver Decisiones): `rdp_usuario` por defecto, `.env.example`, guía de la
   MiniPC, diagramas y docs. `preparar-remoteapp.ps1 -PermitirSinContrasena` (pone `LimitBlankPasswordUse=0`) y ya no
