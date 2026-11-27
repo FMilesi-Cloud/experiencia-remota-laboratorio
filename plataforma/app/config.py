@@ -83,4 +83,6 @@ class Settings(BaseSettings):
         return v
 
     # Turno: si el navegador del alumno deja de dar señales por este tiempo, el banco se libera.
-    turno_expira_s: int = Field(90, ge=15)
+    # 5 min: tolera cortes de conexión cortos sin perder el turno. Ojo: si el alumno se desconecta con el motor
+    # andando, el tablero vuelve a cero recién a este tiempo.
+    turno_expira_s: int = Field(300, ge=15)

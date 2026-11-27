@@ -28,7 +28,7 @@ function mostrarTurno(t) {
     $("btn-terminar").hidden = false;
     $("pestanas").hidden = false;
     $("btn-tomar").hidden = true;
-    if (!latido) latido = setInterval(darLatido, (yo.turno_expira_s / 3) * 1000);
+    if (!latido) latido = setInterval(darLatido, Math.min(30, yo.turno_expira_s / 3) * 1000);
     if (marcos.size === 0) {
       $("mensaje").textContent = "Elegí una aplicación arriba para empezar.";
     }

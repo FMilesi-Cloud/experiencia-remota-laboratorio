@@ -39,7 +39,7 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   la contraseña de Windows queda en el servidor y nunca llega al navegador, y Guacamole no necesita PostgreSQL.
 - **Cuentas creadas por un admin** (`python -m app usuario crear ...`), roles alumno y docente. Más adelante,
   Cloudflare Access con mail institucional por delante.
-- **Turno:** lo toma el primero que llega. Se libera solo si el navegador deja de dar señales por 90 s. El docente puede
+- **Turno:** lo toma el primero que llega. Se libera solo si el navegador deja de dar señales por 5 min (antes 90 s; cambiado el 2026-11-27). El docente puede
   tomar el control. Al liberarse, se cierra la sesión de Guacamole y se corta el RDP.
 - **Cuentas sin contraseña no sirven para RDP:** Windows lo bloquea por defecto (`LimitBlankPasswordUse=1`). No se toca
   esa política. Por eso la prueba usa `prueba-remota` (usuario estándar con contraseña), no la cuenta personal.
@@ -63,7 +63,7 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   pantalla. La frecuencia se calcula de la velocidad (no se mide).
 - **La telemetría ya no muestra frecuencia** (el simulador dejó de mandarla).
 - **Al terminar un turno el tablero vuelve a cero** (llaves abiertas, botones apagados, potenciómetro en 0 → motor
-  detenido), sea por el botón, por cerrar sesión, por 90 s sin señales del navegador o porque lo toma un docente.
+  detenido), sea por el botón, por cerrar sesión, por 5 min sin señales del navegador o porque lo toma un docente.
   Es el "perro guardián": si se corta la conexión del alumno, el motor se para solo.
 - **Archivos del alumno ("Mis archivos") en vez de OneDrive.** Todos usan el mismo usuario de Windows
   (`lab-remoto`), así que con OneDrive cada uno vería lo de todos. En cambio: (1) `restringir-usuario.ps1` redirige
@@ -274,6 +274,9 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   cámara a aplicaciones de escritorio en la privacidad de Windows).
 - **Flujo de trabajo:** la MiniPC sigue solo a `main`; las iteraciones van en otra rama (`desarrollo`) y pasan a `main`
   cuando están probadas.
+- **Corte por inactividad: de 90 s a 5 min** (`PLAT_TURNO_EXPIRA_S=300` por defecto), a pedido. Es el tiempo sin
+  señales del navegador (pestaña cerrada o conexión cortada), no sin uso. El latido sigue cada 30 s. Costo: si se corta
+  la conexión con el motor andando, el tablero vuelve a cero recién a los 5 min (antes 90 s).
 - **Operación** (guía nueva [`OPERACION.md`](OPERACION.md)):
   - **`DIAGNOSTICO.cmd`** (`inicio-rapido/diagnostico.ps1` + `diagnostico_plataforma.py`): revisa Windows, proyecto,
     configuración (incluye clave de Guacamole igual en los dos `.env`), servicios (Arduino sin datos → lista puertos

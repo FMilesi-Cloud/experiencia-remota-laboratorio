@@ -169,14 +169,14 @@ stateDiagram-v2
   Libre --> EnUso: el alumno toma el banco
   EnUso --> EnUso: latido cada 30 s
   EnUso --> Cierre: Terminar turno o Salir
-  EnUso --> Cierre: 90 s sin latido (se cortó la conexión)
+  EnUso --> Cierre: 5 min sin latido (se cortó la conexión)
   EnUso --> Cierre: un docente toma el control
   EnUso --> Cierre: empieza la reserva de otro
   Cierre --> Libre
 ```
 
 Todas las formas de terminar un turno pasan por el mismo cierre. Así, si al alumno se le corta Internet con el motor
-andando, a los 90 segundos el motor se detiene solo y el siguiente alumno encuentra el banco en un estado conocido.
+andando, a los 5 minutos el motor se detiene solo y el siguiente alumno encuentra el banco en un estado conocido.
 
 **Reservas:** sin reservas, el banco es del primero que lo toma. Un docente puede reservar franjas para un usuario
 (panel **Turnos**): durante esa franja solo ese usuario (o un docente) puede tomar el banco, y si otro lo tenía, su

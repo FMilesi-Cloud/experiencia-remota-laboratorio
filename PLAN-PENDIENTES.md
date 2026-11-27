@@ -134,4 +134,4 @@ el piloto alcanza. Cuando haya alumnos de otras sedes compitiendo por el banco: 
 **Tablero real.** Lo último. Necesita hardware (relés o salida 0-10 V a la AI1 del CFW500) y una revisión de
 seguridad con el laboratorio: parada de emergencia, enclavamientos y llevar la referencia a 0 si se corta la
 conexión. El "perro guardián" ya existe del lado del software (el tablero vuelve a cero al terminar el turno o a los
-90 s sin señales).
+5 min sin señales).

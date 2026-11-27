@@ -96,7 +96,7 @@ DIAGRAMAS = [
   Libre --> EnUso: el alumno toma el banco
   EnUso --> EnUso: latido cada 30 s
   EnUso --> Cierre: Terminar turno o Salir
-  EnUso --> Cierre: 90 s sin latido (se cortó la conexión)
+  EnUso --> Cierre: 5 min sin latido (se cortó la conexión)
   EnUso --> Cierre: un docente toma el control
   EnUso --> Cierre: empieza la reserva de otro
   Cierre --> Libre"""),

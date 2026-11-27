@@ -22,7 +22,8 @@ Todos los diagramas: [`../docs/DIAGRAMAS.md`](../docs/DIAGRAMAS.md).
   le pide a Guacamole un token. El navegador solo recibe ese token, nunca la contraseña.
   Guacamole no necesita base de datos ni usuarios propios.
 - **Un usuario a la vez:** quien toma el turno es el único que puede abrir las apps. El navegador manda
-  una señal cada 30 s; si se cierra la pestaña, el banco se libera solo a los 90 s.
+  una señal cada 30 s; si se cierra la pestaña o se corta la conexión, el banco se libera solo a los 5 min
+  (`PLAT_TURNO_EXPIRA_S`, 300 por defecto).
   Al liberarse el turno, la plataforma cierra la sesión de Guacamole y se corta el RDP.
 - **Docentes:** ven quién tiene el banco y pueden tomar el control (al alumno se le corta la sesión).
 - **Reservas e historial (panel Turnos):** el docente reserva franjas para un usuario; durante la franja solo él

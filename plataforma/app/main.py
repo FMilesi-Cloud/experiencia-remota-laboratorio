@@ -359,7 +359,7 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
             log.warning("No se pudo mandar la referencia al simulador: %s", e)
 
     async def tablero_a_cero() -> None:
-        # Seguridad: al terminar un turno (botón, inactividad de 90 s, o lo toma un docente) el motor se detiene y
+        # Seguridad: al terminar un turno (botón, turno_expira_s sin señales del navegador, o lo toma un docente) el motor se detiene y
         # el siguiente arranca desde un estado conocido. También cubre que se corte la conexión del alumno.
         tablero.update(llaves=[False] * N_LLAVES, botones=[False] * N_BOTONES, potenciometro=0)
         guardar_tablero()
