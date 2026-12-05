@@ -11,6 +11,7 @@ Que alumnos de otras sedes hagan una práctica de programación de motores con e
 
 | Carpeta | Qué es | Estado |
 |---|---|---|
+| `banco/` | **Versión mínima para publicar (desde 2026-12-03):** una página sin login con datos del motor, parámetros del CFW500 por Modbus (leer/escribir), descarga del CSV, cámara y tablero. FastAPI :8200. | Probada con el simulador; falta el CFW500 real |
 | `plataforma/` | Web principal: login, turno (un usuario a la vez), portal con apps + cámara + telemetría. FastAPI. | v1 funcionando, probada desde el celular |
 | `plataforma/guacamole/` | Guacamole en Docker, sin base de datos (login único vía guacamole-auth-json). | Funcionando |
 | `plataforma/windows/` | Scripts para publicar apps (RemoteApp), cerrar sesiones colgadas y restringir el usuario de Windows. | Probado con Word |
@@ -30,6 +31,20 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
 
 ## Decisiones tomadas (y por qué)
 
+- **Cambio de rumbo (2026-12-03, pedido del profesor): versión mínima en `banco/`.** El alumno tiene que conectarse
+  al variador, **leer y modificar parámetros y leer las variables de funcionamiento**, sin usar SuperDrive G2 ni WPS.
+  Por eso: sin escritorio remoto (Guacamole/RemoteApp), sin acceso a la computadora, sin login y sin turnos (los da
+  la plataforma de CONFEDI/UBA). El CSV se descarga directo desde la página. Objetivo: publicar algo funcionando y
+  pedir la IP pública. `plataforma/` y `lab-telemetria/` quedan como estaban, pero no se usan en este camino.
+  - **Modbus RTU propio** (`banco/app/variador.py`, ~60 líneas: funciones 03 y 06 con CRC) por el conversor USB-RS485
+    que antes usaba SuperDrive. Sin dependencias nuevas (pyserial ya estaba). Las variables salen del propio
+    variador (P0001..P0009), no del Arduino.
+  - **Seguridad sin login:** solo se escriben los parámetros de la lista de `banco/app/parametros.py` y dentro de su
+    rango (el variador valida además el rango exacto); chequeo de origen contra CSRF; cada escritura queda en el log
+    con la IP. **Riesgo aceptado por ahora:** quien tenga la dirección puede escribir parámetros; antes de la IP
+    pública hay que decidir cómo se cierra (link con clave desde la plataforma de turnos o Cloudflare Access).
+  - El **tablero digital sigue simulado**: con el CFW500 real no mueve nada (la pantalla del CFW500 dibujado sí muestra
+    las variables reales).
 - **Plataforma como app aparte** de la telemetría. La telemetría se ve dentro del portal en un iframe.
 - **La telemetría no tiene login propio: la plataforma hace de puerta.** La sirve en `/telemetria/` (HTTP + WebSocket)
   solo a usuarios logueados; la telemetría escucha solo en `127.0.0.1`. Así hay un solo login, un solo origen
@@ -357,7 +372,88 @@ Más diagramas en [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md).
   queda desconectada y Windows la cierra al minuto (`MaxDisconnectionTime`): se cae Docker y con él Guacamole.
   Con un usuario dedicado (`lab-remoto`) ninguno de los dos pasa.
 
+### 2026-12-03
+- Revisión de la cámara: estaba configurada (`PLAT_CAMARA_USB=1`) pero no abría ("No se pudo abrir la webcam 1").
+  Windows muestra la **C922 con estado "Unknown"** (no presente o problema de driver); la integrada de la notebook
+  está OK. Hay que revisar el cable/puerto. Lección: dos instancias de la plataforma con el mismo `.env` pelean por
+  la misma webcam.
+- **`banco/`: versión mínima sin login** (ver Decisiones). Archivos: `app/variador.py` (Modbus RTU + CFW500
+  simulado con rampas P0100/P0101 y límites P0133/P0134), `app/parametros.py` (catálogo: 7 variables graficadas,
+  4 lecturas, 23 escribibles con rango), `app/main.py` (página, `/ws`, `/api/parametros`, grabaciones, tablero,
+  `/camara`), `app/grabador.py` y `app/camara.py` (copiados de la telemetría y la plataforma), página
+  `app/static/` (datos con gráficos que se muestran/ocultan tocando la variable, parámetros en tabla con "Escribir",
+  "Leer otro" por número, cámara, tablero), `INICIAR.cmd`, `README.md` y diagrama `docs/diagrams/banco-sin-login.html`.
+  Tests: 7 (`banco/tests/test_banco.py`, incluye un CFW500 falso por puerto serie). Probado en el navegador con el
+  simulador: potenciómetro al 80 % → 1200 rpm siguiendo la rampa, la pantalla del CFW500 dibujado muestra 1200,
+  grabación → CSV descargable con columnas `P0001_referencia_rpm;...`, escribir P0100 = 1,0 s lo lee de vuelta.
+  **No probado:** con el CFW500 real (configuración serie P0308/P0310/P0311/P0312, y los números, decimales y rangos
+  del catálogo contra el manual del equipo) ni con la cámara (C922 sin detectar).
+- **Panel de parámetros como el prototipo que le gustó al profesor** (una maqueta "CFW500 – Parameter Manager" hecha
+  con ChatGPT): insignia "✓ Conectado" + "Modbus RTU · ID n" (o "Simulador"), tres recuadros grandes en vivo
+  (frecuencia, corriente, velocidad), tabla Parámetro / Descripción [unidad] / Valor con un campo por parámetro
+  escribible y **un solo botón "Aplicar parámetros"** que escribe solo los cambiados (marcados en naranja; verde =
+  aplicado y leído de vuelta; rojo = rechazado, con el motivo). Si alguno está fuera de rango no se aplica nada.
+  Las lecturas (estado, DI, alarma, falla) y "Leer otro" quedaron en "Otras lecturas del variador". El panel pasó a
+  ocupar la columna izquierda arriba; los gráficos, abajo a lo ancho. Diferencia con la maqueta: P0133/P0134 van en
+  rpm (así son en el CFW500), no en Hz. Probado en el navegador: P0134 = 9000 → "Fuera de rango... No se aplicó
+  nada"; P0100 = 2, P0101 = 8, P0134 = 1800 → "Aplicados 3 parámetros". 7 tests pasan.
+- **Ajustes pedidos sobre `banco/`:**
+  1. **Parámetros escribibles revisados para que no puedan dañar el variador ni el motor:** rampas P0100/P0101 de 1 a
+     60 s (más cortas: picos de corriente y sobretensión al frenar, no hay resistencia de frenado); velocidades
+     P0121/P0133/P0134 hasta 1500 rpm (sincrónica del motor de 4 polos, 50 Hz: sin sobrevelocidad; `VEL_MAX` en
+     `parametros.py`); origen de comandos (P0220-P0227) y funciones de DI1-DI4 siguen escribibles (cambian quién
+     manda, no exigen al equipo). **Pasan a solo lectura** los datos del motor (P0400-P0403) y el tipo de control
+     (P0202): con ellos el variador calcula la protección por sobrecarga. Fuera de la lista: P0135, P0156-P0159,
+     P0204, P0296, P0297.
+  2. Tablero digital **sin los cables** de abajo del CFW500.
+  3. **Los testigos son luces, no botones:** ya no se pueden tocar (el servidor rechaza "botones"); muestran las
+     salidas digitales del variador (P0013, bit 0 = testigo 1). **A confirmar en el tablero real** qué salida enciende
+     cada testigo. En el simulador DO1 = motor girando.
+  4. **Segunda cámara para el motor:** `BANCO_CAMARA_MOTOR_USB` y `BANCO_CAMARA_TABLERO_USB` (reemplazan
+     `BANCO_CAMARA_USB`); rutas `/camara/motor` y `/camara/tablero`.
+  5. **Layout nuevo, de arriba hacia abajo:** variables en vivo (una fila de recuadros; tocarlos muestra u oculta su
+     gráfico) → "Vista del banco" (cámara del motor, cámara del tablero y tablero digital, mismo alto) → fila de
+     trabajo (parámetros a la izquierda, gráficos y grabaciones CSV a la derecha). En celular, todo en una columna.
+  6. **Identidad UTN FRRA:** franja índigo "Universidad Tecnológica Nacional · Facultad Regional Rafaela", encabezado
+     con logo, título del banco y estado, pie de página; paleta tomada del sitio de la facultad (utnrafaela.com.ar:
+     índigo #3C4196, blanco, grises; tipografía Montserrat si está instalada). Tema claro siempre. Logo oficial bajado
+     (con permiso del usuario) de `utnrafaela.com.ar/files/logo_utn_frra.png` a `banco/app/static/img/logo-utn-frra.png`
+     (PNG 255x98); si falta, se ve "UTN Regional Rafaela" en texto.
+  Tests: 7 (ampliados: rangos seguros, P0400-P0403 y P0202 de solo lectura, testigos no se pueden tocar, dos cámaras).
+  Probado en el navegador con el simulador a 1440 px: testigo 1 encendido con el motor girando, sin cables, layout
+  ordenado en tres bloques.
+- Retoques visuales: los gráficos arrancan el eje vertical en 0 (antes uPlot ajustaba al rango de los datos y ±3 rpm
+  de ruido parecían un serrucho) y la franja y el encabezado quedan alineados con el contenido centrado (1440 px máx.)
+  en pantallas anchas. Verificado a 1920 px.
+
+- **Proyectos open source parecidos (investigación):** no hay nada público que haga lo mismo con un CFW500. Lo más
+  cercano: gestores de laboratorios remotos (WebLab-Deusto, BSD-2, con turnos/cola y Moodle; practable; edrys-labs
+  con WebRTC/WebSerial; ReLab de Hannover), SCADA/HMI web con Modbus RTU (FUXA, MIT) y herramientas Modbus/VFD
+  sueltas (modbus-webui por Web Serial, vfdmod de LinuxCNC, VFD_Commander). Conclusión: seguir con `banco/`
+  (más chico y específico); si hiciera falta cola de turnos propia, mirar WebLab-Deusto/weblablib antes de escribirla.
+
+- **`banco/` en su propio repositorio:** https://github.com/FMilesi-Cloud/banco-remoto-cfw500 (**privado**, rama
+  `main`). Se agregaron `banco/.gitignore` y la documentación del repo: `README.md` (qué es, inicio rápido, estructura,
+  estado), `docs/INSTALACION.md` (PC del laboratorio: Modbus del CFW500, cámaras, abrirlo a la red),
+  `docs/SEGURIDAD.md` (qué parámetros se escriben y por qué, riesgos sin login) y `docs/arquitectura.html` (copia del
+  diagrama).
+  - **`banco/ACTUALIZAR.cmd`** (va en el repo, para la PC del laboratorio): baja la última versión de `main` con
+    git (`fetch` + `merge --ff-only`), reinstala dependencias, avisa opciones nuevas de `.env.example`, no toca `.env`
+    ni grabaciones; si el banco estaba andando (puerto 8200) lo apaga y reabre `INICIAR.cmd`. No actualiza si hay
+    archivos del programa modificados. Probado con un clon atrasado un commit. La PC tiene que tener Git y sesión de
+    GitHub (el repo es privado); por eso la instalación es con `git clone` y no con ZIP.
+  - Primero había armado un `PUBLICAR-BANCO.cmd` que subía `banco/` al repo; el usuario aclaró que el .cmd tenía que
+    **actualizar desde el repo, no subir**, así que se borró. Los cambios se suben a mano (copiar `banco/` al clon
+    `..\banco-remoto-cfw500`, correr los tests, revisar que no vaya ningún `.env`, commit y push).
+- **Bug al arrancar con `.env`:** `BANCO_BITS_PARADA=1` daba `Input should be 1 or 2` (pydantic no convierte el
+  texto del `.env` a número en un `Literal[1, 2]`); quedó `int` entre 1 y 2. Test nuevo que carga `.env.example`
+  (falla sin el arreglo). 8 tests.
+
 ## Pendientes generales
+
+- [ ] `banco/`: conectar el CFW500 real por Modbus y verificar el catálogo de parámetros contra su manual.
+- [ ] `banco/`: decidir cómo se protege sin login antes de la IP pública (link con clave o Cloudflare Access) y pedir la IP.
+- [ ] `banco/`: dejarlo como servicio en la MiniPC (arranque con Windows).
 
 Orden y forma de encararlos: [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md).
 
@@ -377,3 +473,146 @@ Orden y forma de encararlos: [`PLAN-PENDIENTES.md`](PLAN-PENDIENTES.md).
 - [ ] Tablero real: hardware para actuar (relés/salidas) + revisión de seguridad.
 - [x] Cámara servida por la plataforma (`/camara` detrás del login).
 - [ ] Probar pantalla completa con una app abierta y el inicio rápido en una PC sin Python/Docker.
+
+- **Backend del banco con los scripts del laboratorio (`prueba1.py` / `prueba 2.py`, pymodbus):** confirman la
+  configuración real del CFW500: **COM7, 19200, 8E1, ID 1**, y que el número de parámetro es el registro (P0100 =
+  registro 100, 4,5 s viaja como 45). El backend de `banco/` ya hacía lo mismo con su cliente Modbus propio (funciones
+  03 y 06), así que no hizo falta pymodbus. Cambios: `.env.example` con `COM7`; test nuevo que aprieta "Aplicar"
+  (P0100 = 4,5) y "Leer otro" (P0023) por la API con `fuente=modbus` y verifica que salen exactamente las mismas tramas
+  que los scripts. 9 tests. En la PC del laboratorio: `.env` con `BANCO_FUENTE=modbus` y `BANCO_PUERTO_SERIE=COM7`.
+  Nota: `prueba1.py` llama "tiempo de aceleración" a P0023; en el CFW500 es P0100 (P0023 es la versión de software).
+  El tablero digital sigue simulado (no arranca el motor): para que mande de verdad haría falta escribir la palabra de
+  control (P0682) y la referencia por serie (P0683) con P0220-P0227 en "serie"; pendiente de decidir por seguridad.
+- **Tablero digital manda el motor real por Modbus** (pedido del usuario, "con seguridad"): llave 1 = gira/para,
+  llave 2 = sentido (cerrada = antihorario), llave 3 sin función, llave 4 = reset de falla, potenciómetro = referencia
+  (P0683 = % de 8192 = velocidad nominal). El hilo de sondeo escribe P0683 y P0682 en cada ciclo (además de
+  aplicar el cambio, sirve de "latido" para el watchdog serie del variador). Paradas: nadie con la página abierta
+  5 s (`BANCO_PARAR_SIN_CLIENTES_S`), P0682 = 0 al apagar el servidor, y el watchdog P0313/P0314 del variador si se
+  cae la PC (configurarlo a mano: si no, un corte deja el motor girando). P0682/P0683 no se pueden escribir por
+  `/api/parametros`. El simulador ahora obedece la misma palabra de control (sin la llave 1 no gira). Si el variador
+  rechaza el mando, el tablero muestra "Sin mando". Bits de P0682 y escala de P0683 tomados del manual general:
+  **verificar con el del equipo y probar con el motor desacoplado** (pasos en `banco/docs/INSTALACION.md`).
+  10 tests; probado en el navegador con el simulador (0 rpm con la llave abierta, rampa hasta el 62 % al cerrarla).
+- **Botón "Restablecer valores de base"** (panel de parámetros, con confirmación): `POST /api/parametros/restablecer`
+  escribe el `defecto` de cada parámetro escribible que lo tiene (rampas 5 s, P0121/P0133 = 90, P0134 = 1500 rpm) y
+  sigue aunque alguno falle. `defecto` pasó a ser opcional: los que no tienen (P0000, P0220-P0227, P0263-P0266) no
+  se restablecen; cargarlos en `app/parametros.py` si el banco necesita que vuelvan a un valor fijo. **"Aplicar
+  parámetros" queda oculto** hasta la primera lectura correcta de los parámetros. Test ampliado (10) y probado en el
+  navegador con el simulador (P0134 1000 → 1500 al restablecer).
+- **Subido al repo del banco** (`banco-remoto-cfw500`, `main`, commit `bf3436a`): COM7, tablero por Modbus con
+  paradas, restablecer valores de base y Aplicar oculto hasta leer. Copiado con robocopy sin `.venv`/`.env`/
+  grabaciones, 10 tests en el clon, sin secretos en el diff. En la PC del laboratorio se baja con `ACTUALIZAR.cmd`.
+- **"Fallo en FastAPI" reportado por el compañero:** sin el mensaje exacto. Revisado: `pip check` limpio, 17
+  llamadas de la página contra el servidor real (simulador) con las respuestas esperadas y sin errores en el log. Lo
+  único que aparecía era el aviso de Starlette 1.10 `Using httpx with starlette.testclient is deprecated; install
+  httpx2` al correr los tests: `requirements.txt` pasa de `httpx` a `httpx2==2.18.0` y fija `starlette==1.10.0`
+  (antes no estaba fijado y podía cambiar con una instalación nueva). Tests con `-W error`: 10 OK. Pendiente: el
+  texto del error del compañero si era otra cosa. El usuario confirmó que era ese aviso; subido al repo del banco
+  (`main`, commit `fe412bf`).
+- **Telemetría del variador en el banco** (para ver si hace falta la placa Arduino): nuevas variables por Modbus
+  P0010 potencia (kW), P0011 cos φ, P0030 temperatura de los IGBT (°C) y P0037 sobrecarga del motor (%), con tile,
+  gráfico y columna en el CSV (11 en total). La placa de `lab-telemetria` solo lee velocidad y corriente desde las
+  salidas analógicas del mismo CFW500 (= P0002/P0003), así que sería redundante salvo que se agreguen sensores
+  propios o se necesiten muestras más rápidas; cómo compararlo está en `banco/docs/INSTALACION.md`. Arreglo de paso
+  en el cliente Modbus: la respuesta de excepción (5 bytes) ya no espera el timeout entero (antes, un parámetro
+  inexistente costaba 0,3 s en cada ciclo). Números de parámetro del manual general: verificar con el equipo.
+  10 tests (`-W error`); probado en el navegador con el simulador. Subido al repo del banco (`main`, `28625ce`).
+- **`ACTUALIZAR.cmd` instala Git** (la PC del laboratorio no lo tenía): si falta, lo instala con `winget install
+  Git.Git` (puede pedir administrador) y recarga el PATH en la misma ventana; sin winget, avisa con el link de
+  git-scm. Además, si la carpeta no es un clon (vino en ZIP o copiada), la conecta al repositorio: `git init`,
+  `remote`, `fetch`, guarda en `respaldo-AAAAMMDD-HHMM\` los archivos del programa que difieren de GitHub y los
+  reemplaza; `.env` y grabaciones intactos (`respaldo-*/` en `.gitignore`). Probado con una copia sin `.git` de la
+  versión anterior: quedó en la última, con `.env`/grabaciones y el respaldo; la segunda corrida dice "Ya está en la
+  última versión". La instalación con winget no se probó (esta PC ya tiene Git). Subido (`main`, `20087d5`).
+- **Error en el laboratorio "el variador no responde (¿cable, dirección P0308...?)"** con los scripts de pymodbus
+  andando en la misma PC. Las tramas del banco son idénticas a las de los scripts (test), así que la sospecha es el
+  puerto: el `.env` de la PC del laboratorio se creó con la primera versión (`COM3`) y `ACTUALIZAR.cmd` nunca cambia
+  valores que ya están en `.env` (solo avisa claves nuevas). Si COM3 existe y es otro dispositivo, abre bien pero
+  nadie contesta. Cambios: los errores ahora dicen puerto y configuración ("no responde en COM3 a 19200 8E1, ID 1")
+  y los puertos que tiene la PC; al no poder abrir, sugiere que lo tenga otro programa (VS Code con los scripts,
+  SuperDrive, WPS). `BANCO_TIMEOUT_S` agregado a `.env.example` (los scripts usan 1 s). 10 tests. Sin subir.
+- **El banco se mudó a la organización: https://github.com/LaboratorioRemotoBanco/ExperienciaRemotaBanco**
+  (privado, `main`). "A partir de ahora laburamos ahí." Se subió el historial completo (11 commits, último `4f0b7b3`
+  con los errores Modbus con puerto). `ACTUALIZAR.cmd` usa la dirección nueva y hace `git remote set-url origin`
+  en cada corrida; ese mismo commit se subió también al repo viejo (`FMilesi-Cloud/banco-remoto-cfw500`) para que
+  una PC instalada desde ahí pase sola al nuevo en el próximo ACTUALIZAR. El clon local
+  `C:\PERSONAL\CoWork\banco-remoto-cfw500` ya tiene `origin` en el repo nuevo. **Permisos:** diegopollini era
+  miembro de la organización pero con permiso de solo lectura en el repo (no podía subir): ahora tiene escritura.
+  Pendiente: archivar el repo viejo, proteger `main`, Codex Connector en la organización.
+- **Proteger `main`: no se puede con el plan gratis** (repo privado en organización Free: GitHub pide Pro/Team o
+  repo público). Elegido: **rama `laboratorio`**. `main` = desarrollo; `laboratorio` = lo que instala la PC del
+  banco. `ACTUALIZAR.cmd` ahora sigue `laboratorio` (`checkout -B laboratorio origin/laboratorio`, aunque la
+  carpeta venga de `main`); `git clone -b laboratorio` en la instalación. Se pasa de `main` a `laboratorio` con un
+  pull request en GitHub después de ver los tests en verde (regla de trabajo, no candado). **Tests en GitHub
+  Actions** (`.github/workflows/tests.yml`, Windows + Python 3.14, en cada subida y PR).
+- **El aviso de "logger" del compañero, encontrado** gracias a Actions: FastAPI 0.162 importa `opentelemetry._logs`
+  y opentelemetry-api 1.46 lo marca obsoleto (`DeprecationWarning ... Use opentelemetry.logs instead`). Una
+  instalación nueva baja 1.46; esta PC tenía 1.45.3. Fijado `opentelemetry-api==1.45.3` en `requirements.txt`.
+  Reproducido y arreglado local; Actions en verde en `main` y `laboratorio` (ambas en `92536f7`).
+- **Marcha atrás con la rama `laboratorio`** (pedido del usuario): "subimos todo a main y las versiones las ponemos
+  como release". Se borró la rama `laboratorio` (apuntaba al mismo commit que `main`, nada perdido).
+  `ACTUALIZAR.cmd` ahora instala la **última release** (tag `v*`, ordenado por versión, en detached HEAD); sin
+  releases usa `main`. Acepta una versión (`ACTUALIZAR.cmd v1.0.0`, para volver atrás) o `main` (para probar lo
+  último). Instrucciones para sacar una release en `banco/docs/INSTALACION.md` (Releases → Draft a new release, tag
+  nuevo con target main, después de ver Actions en verde). **Primera release `v1.0.0`** en `3003b4e` (Actions en
+  verde). Probado en un clon: recién clonado → "Ya está en v1.0.0"; `v0.9.0` (tag local) → instala esa; versión
+  inexistente → error claro; `main` → "Ya está en main".
+- **"Leo un parámetro con los scripts pero la plataforma dice que el variador no responde".** Causa probable:
+  pymodbus (scripts) reintenta 3 veces cada pedido sin respuesta; el banco no reintentaba, y "leer todos" hace ~38
+  pedidos seguidos (el sondeo ~15 por ciclo) y se corta en el primero perdido. Con un enlace RS485 que pierde
+  respuestas de a ratos, el pedido suelto sale y la lista no. Arreglo (`8c7fc64`, en `main`): `VariadorModbus._pedir`
+  reintenta hasta 3 veces si no hay respuesta o llega corrupta (no si el puerto no abre); cada reintento queda en el
+  log ("Reintento N en COM… (registro X)"): si aparecen seguido, revisar terminación 120 Ω, A/B y masa. Test nuevo
+  con respuestas perdidas (11 tests). Sugerido: `BANCO_TIMEOUT_S=1` en el `.env` del laboratorio, como los scripts.
+  No probado con el variador real. La PC del laboratorio lo recibe recién con la próxima release.
+- **Release `v1.0.1`** ("Reintentos en la comunicación Modbus") en `8c7fc64`, Actions en verde. Es la última: el
+  próximo `ACTUALIZAR.cmd` de la PC del laboratorio la instala. Pendiente: probar con el variador real y mirar si
+  aparecen "Reintento" en la ventana de `INICIAR.cmd`.
+- **Vuelta al repositorio viejo** (pedido del usuario: "la organización no la vamos a usar"):
+  `https://github.com/FMilesi-Cloud/banco-remoto-cfw500` otra vez. `ACTUALIZAR.cmd` y la instalación apuntan ahí; el
+  `set-url` hace que las PCs que quedaron en la organización vuelvan solas. Historial completo y tags subidos; `main`
+  igual en los dos repositorios (`5d5b78e`), Actions en verde. diegopollini ya tenía escritura en el viejo.
+  **Error mío y arreglado:** al copiar `banco/` al clon se deshizo el commit `8c7fc64` (reintentos Modbus, hecho desde
+  otra sesión con la cuenta del usuario, y publicado como release v1.0.1 en la organización); se restauró en
+  `5d5b78e` y se copió de vuelta a `banco/`. De ahora en adelante, comparar clon y carpeta antes de sincronizar.
+  Diego subió al repo viejo la rama `fix/lectura-parametros` (4105e7b, "Corrige la lectura de parámetros al
+  desactivar la telemetría de FastAPI"): sin revisar ni unir.
+  **Versiones emparejadas** (el usuario confirmó): en los dos repositorios v1.0.0 = `3003b4e`, v1.0.1 = `8c7fc64`
+  (reintentos Modbus; en el viejo se borró y recreó la que había quedado en `5d5b78e`) y **v1.0.2 = `5d5b78e`**
+  (última: vuelve a FMilesi-Cloud). Probado: un clon de la organización en v1.0.1 corre ACTUALIZAR → instala v1.0.2
+  y queda con `origin` en el repositorio viejo; la segunda corrida dice "Ya está en v1.0.2".
+- **Release `v1.0.3`** en `FMilesi-Cloud/banco-remoto-cfw500` (al que volvió la otra sesión; ahí están v1.0.0–v1.0.2),
+  commit `b1c0436` = merge del PR #1 de diegopollini (`fix/lectura-parametros`): `FastAPI(..., telemetry={"logs":
+  False, "tracing": False, "metrics": False})` para que la telemetría de FastAPI 0.162 no choque con OpenTelemetry.
+  Incluye los reintentos Modbus. 11 tests local + Actions en verde. Es la última: la instala el próximo
+  `ACTUALIZAR.cmd`. Pendiente: probar con el CFW500 real.
+- **v1.0.3 en el laboratorio: sigue sin leer, alterna conectado / sin conexión en COM7** (`.env` correcto). Log de
+  `INICIAR.cmd` (foto): "Reintento 1/2 ... (registro 5, 7, 13, 220, 221, 222, 683): el variador no responde", todo
+  "no responde" y nunca "respuesta corrupta" → el CFW500 no contesta pedidos pegados (con ruido se verían respuestas
+  rotas también). Diego ya había subido a `main` el silencio mínimo de Modbus RTU entre tramas (PR #3, ~2 ms, sin
+  release). Encima: `BANCO_PAUSA_S` (pausa mínima entre pedidos, por defecto 20 ms; `VariadorModbus(..., pausa_s)`)
+  y `probar_enlace.py` (sin reintentos, 200 lecturas con pausas de 0/20/50/100 ms, cuenta fallas) → `7fb906d` en
+  `main`, 13 tests. Pedido al usuario: `ACTUALIZAR.cmd main` en el laboratorio + correr `probar_enlace.py` con
+  INICIAR cerrado. Release cuando se confirme.
+- **Proceso de cambios del banco (pedido del usuario): rama → PR → merge → release con CHANGELOG.** Objetivo: que
+  quien mantiene el banco solo haga doble clic en `ACTUALIZAR.cmd` y nada se rompa. En
+  `FMilesi-Cloud/banco-remoto-cfw500` (público, diegopollini con escritura; es al que ya apuntaba `ACTUALIZAR.cmd`):
+  `AGENTS.md` (Claude lo lee vía `CLAUDE.md` con `@AGENTS.md`; Codex lo lee directo) con el flujo, versionado
+  MAYOR.MENOR.PARCHE y qué no se puede romper del actualizador; `CHANGELOG.md` desde v1.0.0. `actualizar.ps1` ahora
+  instala la última **release publicada** (API `releases/latest`; si falla, el tag más nuevo): un tag suelto o un
+  borrador ya no llega a la PC. Se sacó el aviso de "repositorio privado". PR #5 → merge (Actions ✓) →
+  **release v1.1.0** (`115ee63`): incluye PR #3, PR #4, `BANCO_PAUSA_S` y esto. Probado: un clon en v1.0.4 corre
+  `ACTUALIZAR` → v1.1.0; la segunda vez "Ya está en v1.1.0". Ojo: v1.1.0 no está probada con el CFW500 físico
+  (si falla en el laboratorio: `ACTUALIZAR.cmd v1.0.4`). La copia `banco/` de esta carpeta quedó atrás del repo:
+  el banco se trabaja en el clon `C:\PERSONAL\CoWork\banco-remoto-cfw500`.
+- **Auditoría + parámetros (PR #6 en FMilesi-Cloud/banco-remoto-cfw500, rama `fix/parametros-seguros`, sin
+  mergear ni publicar).** Pedido: auditoría total, explicar la lectura vs los scripts, causas del error, errores
+  latentes, menos parámetros y escritura solo de lo que no rompe nada. Informe en `docs/AUDITORIA.md` del repo del
+  banco; diagrama nuevo `docs/diagrams/lectura-modbus-del-banco.html` (secuencia script vs banco). Cambios: en vivo
+  solo P0001/2/3/5/7/9 (fuera P0004, P0010, P0011, P0030, P0037); "Leer del variador" = P0006, P0048, P0049,
+  P0400-P0403 y escribibles (12 pedidos en vez de 38; los graficados ya no se releen; P0013 queda interno con
+  `lista=False`). Escribibles: P0000, P0100/P0101 2-30 s, P0133 0-600 rpm, P0134 600-1500 rpm (`VEL_MIN_TOPE`, no se
+  cruzan). Fuera de la escritura: P0121, P0220-P0227, P0263-P0266 (sacaban el mando de la página y anulaban las
+  paradas). 13 tests. Hallazgos clave: cerrar la ventana de INICIAR o `ACTUALIZAR.cmd` matan el proceso sin escribir
+  P0682 = 0 → solo para el watchdog P0313/P0314 (sin verificar); posible segundo maestro (SuperDrive/WPS por el USB
+  del variador); `banco/` de este repo atrasado respecto del clon (borrarlo o dejar un link).
